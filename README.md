@@ -1,0 +1,170 @@
+# Android Doctor
+
+Diagnostica un teléfono Android lento, te propone qué quitar, lo aplica y te deja **volver atrás**. Sin root.
+
+![Propuesta de cambios en modo oscuro](docs/capturas/propuesta-oscuro.png)
+
+> **Versión experimental (0.1).** Mira [en qué teléfonos se ha probado](#teléfonos-probados) y haz copia de tus fotos antes de usarla.
+
+*English: a no-root, ADB-based tool with a desktop window and a CLI. It diagnoses slow Android phones, suggests what to disable, and can undo it. The interface is in Spanish.*
+
+## Contenido
+
+- [Qué hace](#qué-hace)
+- [Pantallazos](#pantallazos)
+- [Instalación](#instalación)
+- [Preparar el teléfono](#preparar-el-teléfono)
+- [Usar la ventana](#usar-la-ventana)
+- [Usar la terminal](#usar-la-terminal)
+- [Perfiles](#perfiles)
+- [Seguridad](#seguridad)
+- [Problemas frecuentes](#problemas-frecuentes)
+- [Teléfonos probados](#teléfonos-probados)
+- [Desarrollo](#desarrollo)
+
+## Qué hace
+
+1. **Diagnostica:** almacenamiento, RAM, batería, parches de seguridad y qué ocupa la memoria.
+2. **Propone:** apps de fábrica prescindibles, apps que casi no usas y ajustes. Explica el efecto de cada cambio.
+3. **Tú eliges:** nada se cambia sin tu confirmación.
+4. **Lo aplica:** antes de tocar nada, guarda cómo deshacerlo. Ves en qué paso va y cuándo terminó.
+5. **Mide, si quieres:** compara antes y después, y avisa si algo empeoró.
+
+## Pantallazos
+
+Hechos con un teléfono simulado.
+
+| Modo claro | Confirmación |
+|---|---|
+| ![Propuesta en modo claro](docs/capturas/propuesta-claro.png) | ![Confirmación antes de aplicar](docs/capturas/confirmar.png) |
+
+| Progreso paso a paso | Pantalla final |
+|---|---|
+| ![Progreso con porcentaje](docs/capturas/progreso.png) | ![Aviso de que terminó](docs/capturas/listo.png) |
+
+## Instalación
+
+Necesitas `adb`, que viene en las [platform-tools de Android](https://developer.android.com/tools/releases/platform-tools), y Python 3.10 o posterior.
+
+Descarga el proyecto y, desde su carpeta:
+
+```sh
+pip install ".[ventana]"   # ventana y terminal
+pip install .              # solo terminal, sin dependencias
+```
+
+### Crear un `.exe` para Windows
+
+Quien lo use no necesita Python, pero sí `adb`.
+
+```sh
+pip install ".[ventana]" pyinstaller
+pyinstaller --onefile --windowed --name AndroidDoctor --collect-data android_doctor --collect-data customtkinter packaging/ventana.py
+```
+
+Queda en `dist/AndroidDoctor.exe`. Como no está firmado, Windows puede mostrar un aviso la primera vez.
+
+## Preparar el teléfono
+
+1. En **Ajustes > Acerca del teléfono**, toca 7 veces **Número de compilación** (en Xiaomi, **Versión del SO**).
+2. En **Opciones para desarrolladores**, activa **Depuración por USB**.
+3. Conéctalo por USB, desbloquéalo y acepta el aviso.
+
+Al terminar, apaga la depuración por USB.
+
+## Usar la ventana
+
+```sh
+android-doctor ventana
+```
+
+1. Pulsa **Examinar teléfono**. Solo lee.
+2. Revisa las pestañas **Apps de fábrica**, **Tus apps** y **Ajustes**. Algunas opciones ya vienen marcadas.
+3. Pulsa **Aplicar**, revisa la lista y confirma.
+4. Espera a la pantalla **Listo** antes de desconectar el cable.
+
+**Deshacer** revierte la última sesión de ese teléfono. Arriba eliges el tema claro, oscuro o automático.
+
+## Usar la terminal
+
+| Comando | Qué hace |
+|---|---|
+| `android-doctor diagnosticar` | Examina sin cambiar nada |
+| `android-doctor optimizar` | Eliges, confirmas y aplica |
+| `android-doctor deshacer [sesión]` | Revierte la última sesión, o la que indiques |
+| `android-doctor historial` | Lista las sesiones guardadas |
+| `android-doctor ventana` | Abre la interfaz gráfica |
+
+Opciones de `optimizar`:
+
+| Opción | Efecto |
+|---|---|
+| `--perfil` | `equilibrado`, `ligero` o `mayor` |
+| `--medir` | Compara el rendimiento antes y después |
+| `--solo-guion` | Crea los guiones sin ejecutarlos |
+| `--desinstalar` | Desinstala tus apps en vez de desactivarlas. **Borra sus datos** |
+
+Con varios teléfonos conectados, añade `--serial`. Si el comando no aparece, usa `python -m android_doctor`.
+
+## Perfiles
+
+| Perfil | Para quién |
+|---|---|
+| **Equilibrado** | Quita lo que casi nadie usa |
+| **Ligero** | Además marca lo opcional que lleva tiempo sin abrirse |
+| **Mayor** | Como equilibrado, con letra e iconos más grandes |
+
+## Seguridad
+
+- **Desactiva en vez de desinstalar.** Los datos de la app se conservan.
+- No ofrece el teclado, el launcher, el teléfono, los SMS ni otras piezas que estés usando.
+- Las apps de bancos que reconoce llevan un aviso y nunca vienen marcadas.
+- No toca fotos, chats, contactos ni cuentas.
+- No se conecta a internet ni envía datos.
+- Las sesiones quedan en `~/.android-doctor`, con guiones para deshacer sin la herramienta. Incluyen el número de serie: no las publiques.
+
+Más detalles en [docs/seguridad.md](docs/seguridad.md).
+
+## Problemas frecuentes
+
+**No encuentra el teléfono.** Desbloquéalo y acepta el aviso de depuración. Si ya estaba activa, apágala y enciéndela, y prueba otro cable o puerto. Si sigue igual, ejecuta `adb kill-server`.
+
+**Se cortó el cable a mitad.** Reconecta y pulsa **Deshacer**. El cambio que quedó a medias también se revierte.
+
+**Una app desapareció y la quiero de vuelta.** Usa **Deshacer**, o `adb shell pm enable --user 0 nombre.del.paquete`.
+
+**Algunas apps salen con un código como `com.empresa.app`.** Android no entrega el nombre visible por `adb`. Solo se traducen las más comunes.
+
+**¿Por qué no precompila las apps ni limita las que quedan en memoria?** Lo medimos en un Moto G8 Play y no compensó: WhatsApp abrió un 31 % más lento, y el límite liberó unos 30 MB a cambio de cerrar apps en uso.
+
+## Teléfonos probados
+
+| Teléfono | Diagnóstico | Aplicar | Deshacer |
+|---|---|---|---|
+| Xiaomi Redmi Note 12 Pro, Android 13 | Sí | Sí, 10 cambios | Pendiente |
+| Moto G8 Play, Android 10 | Pendiente | Pendiente | Pendiente |
+
+Las técnicas y el catálogo vienen de optimizar a mano ese Moto G8 Play. Aplicar y deshacer se prueban además con un teléfono simulado.
+
+## Desarrollo
+
+```sh
+pip install -e ".[dev]"
+pytest
+ruff check .
+```
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): cómo colaborar y añadir apps
+- [docs/arquitectura.md](docs/arquitectura.md): cómo está organizado
+- [docs/catalogo.md](docs/catalogo.md): cómo funciona el catálogo
+- [CHANGELOG.md](CHANGELOG.md): historial de cambios
+
+Los pantallazos se regeneran con `python packaging/capturas.py` (Windows, requiere `pillow`).
+
+## Alternativas
+
+[Universal Android Debloater NG](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) tiene un catálogo muchísimo mayor. Si solo quieres quitar apps de fábrica, es mejor opción. Android Doctor se centra en diagnosticar, explicar y medir.
+
+## Licencia
+
+[MIT](LICENSE). Úsalo bajo tu responsabilidad.

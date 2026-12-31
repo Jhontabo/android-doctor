@@ -1,0 +1,96 @@
+import pytest
+
+from android_doctor import catalog
+from android_doctor.adb import AdbError
+from android_doctor.diagnosis import BAD, diagnose
+from android_doctor.facts import Facts, collect
+from android_doctor.plan import app_actions, disable, tuning_actions
+
+
+def by_package(actions):
+    return {a.package: a for a in actions}
+
+
+def test_diagnostico(phone):
+    findings = diagnose(collect(phone))
+    titles = " ".join(f.title for f in findings)
+    assert findings[0].level == BAD
+    assert "89 %" in titles and "1263 ciclos" in titles and "5 años" in titles
+
+
+def test_sin_lista_de_apps_avisa_en_vez_de_callar(phone):
+    phone.enabled.clear()
+    with pytest.raises(AdbError, match="lista de apps"):
+        collect(phone)
+
+
+def test_parches_de_mas_de_un_ano():
+    title = diagnose(Facts(today="2026-12-31", patch="2025-12-01"))[0].title
+    assert title.endswith("1 año")
+    assert diagnose(Facts(today="2026-12-31", patch="2026-06-01")) == []
+
+
+def test_diagnostico_sin_datos_no_inventa():
+    assert diagnose(Facts()) == []
+
+
+def test_xiaomi_con_otro_launcher_recomienda_hypergesture():
+    facts = Facts(brand="Xiaomi", three_buttons=True, launcher="bitpit.launcher")
+    assert "HyperGesture" in diagnose(facts)[0].detail
+    facts.launcher = "com.miui.home"
+    assert diagnose(facts) == []
+
+
+def test_leer_no_modifica_el_telefono(phone):
+    before = phone.snapshot()
+    facts = collect(phone)
+    tuning_actions(phone, facts, "mayor")
+    assert phone.snapshot() == before
+    assert not [c for c in phone.log if phone._changes(c)]
+
+
+def test_lo_esencial_nunca_se_ofrece(phone):
+    factory, installed = app_actions(collect(phone), "ligero")
+    offered = by_package(factory + installed)
+    for package in ("com.google.android.gms", "com.whatsapp", "com.launcher.nice"):
+        assert package not in offered
+
+
+def test_que_viene_marcado(phone):
+    factory, installed = app_actions(collect(phone), "ligero")
+    offered = by_package(factory)
+    assert offered["com.facebook.services"].selected
+    assert offered["com.google.android.apps.maps"].selected  # opcional y sin uso
+    assert not offered["com.google.android.youtube"].selected  # usada ayer
+    assert not offered["com.miui.analytics"].selected  # sin probar
+    assert not any(a.selected for a in installed)
+    nequi = by_package(installed)["com.nequi.MobileApp"]
+    assert "DINERO" in nequi.note
+    assert nequi.title.startswith("Nequi")
+
+
+def test_lo_que_trabaja_solo_nunca_viene_marcado(phone):
+    phone.enabled.add("com.google.android.apps.photos")
+    factory, _ = app_actions(collect(phone), "ligero")
+    assert not by_package(factory)["com.google.android.apps.photos"].selected
+
+
+def test_equilibrado_no_marca_lo_opcional(phone):
+    factory, _ = app_actions(collect(phone), "equilibrado")
+    assert not by_package(factory)["com.google.android.apps.maps"].selected
+
+
+def test_rechaza_nombres_peligrosos():
+    with pytest.raises(ValueError):
+        disable("com.a; reboot", "x", "y")
+
+
+def test_catalogo_coherente():
+    entries = catalog.load()
+    assert len({e.id for e in entries}) == len(entries)
+    for entry in entries:
+        assert catalog.PACKAGE_NAME.fullmatch(entry.id)
+        assert entry.level in ("recommended", "optional", "manual")
+        assert entry.name and entry.impact
+        assert not catalog.is_protected(entry.id)
+        assert entry.tested or entry.level != "recommended"

@@ -1,0 +1,25 @@
+# Arquitectura
+
+El motor y la terminal son Python puro, sin dependencias. La ventana usa [CustomTkinter](https://customtkinter.tomschimansky.com/). Cada módulo tiene una sola tarea:
+
+| Módulo | Tarea |
+|---|---|
+| `adb.py` | Habla con el teléfono y reintenta si se corta el cable |
+| `parsers.py` | Interpreta la salida de Android. Funciones puras |
+| `facts.py` | Recoge el estado. Solo lee |
+| `diagnosis.py` | Convierte datos en hallazgos |
+| `catalog.py` | Apps conocidas y lo que nunca se toca |
+| `plan.py` | Decide qué proponer. No ejecuta nada |
+| `session.py` | Guarda, aplica y deshace |
+| `measure.py` | Mide y decide si hubo mejora |
+| `gui.py` | Ventana. Consulta el teléfono en otro hilo |
+| `ui.py`, `cli.py` | Terminal y comandos |
+
+## Decisiones
+
+- **Los comandos deben poder repetirse**, porque se reintentan tras una desconexión.
+- **Solo se trabaja con el usuario principal (`--user 0`).** El perfil de trabajo y las apps duales no se tocan.
+- **Un dato que falta es `None`**, nunca un valor supuesto. Los formatos cambian entre marcas.
+- **Se mide con la mediana** de varios arranques en frío, sin contar el primero. Menos de un 15 % se considera ruido.
+- **La ventana no congela.** El teléfono se consulta en otro hilo, que solo se comunica por una cola. Mientras trabaja se pausa la limpieza automática de memoria, porque liberar controles desde ese hilo lo bloquearía. Las listas largas se dibujan por tandas.
+- **Las pruebas usan un teléfono simulado** (`tests/conftest.py`) y bloquean cualquier programa real.

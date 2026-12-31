@@ -1,0 +1,137 @@
+import gc
+import time
+
+import pytest
+
+tk = pytest.importorskip("tkinter")
+ctk = pytest.importorskip("customtkinter")
+
+from android_doctor import gui  # noqa: E402
+from android_doctor.adb import AdbError  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def root():
+    try:
+        root = ctk.CTk()
+    except tk.TclError:
+        pytest.skip("No hay pantalla disponible")
+    root.withdraw()
+    yield root
+    root.destroy()
+
+
+@pytest.fixture
+def window(root, phone):
+    yield gui.Window(root, connector=lambda: phone)
+    for child in root.winfo_children():
+        child.destroy()
+
+
+def wait(window):
+    limit = time.monotonic() + 8
+    while window.busy:
+        assert time.monotonic() < limit, "La ventana se quedó ocupada"
+        window.root.update()
+        time.sleep(0.01)
+    window.root.update()
+
+
+def test_examinar_aplicar_y_deshacer(window, phone):
+    before = phone.snapshot()
+    window.examine()
+    wait(window)
+    assert phone.snapshot() == before
+    assert "moto test" in window.phone.cget("text")
+
+    window.apply()
+    assert phone.snapshot() == before, "No debe cambiar nada antes de confirmar"
+    window.accept_button.invoke()
+    wait(window)
+    assert "com.facebook.services" in phone.disabled
+    assert window.title.cget("text").startswith("Listo, 7 cambios aplicados")
+    assert "Facebook Services" in window.log.get("1.0", "end")
+
+    window.undo()
+    wait(window)
+    window.accept_button.invoke()
+    wait(window)
+    assert phone.snapshot() == before
+    assert window.title.cget("text") == "Listo, todo deshecho"
+
+
+def test_cancelar_no_cambia_nada(window, phone):
+    before = phone.snapshot()
+    window.examine()
+    wait(window)
+    window.apply()
+    window._dismiss()
+    wait(window)
+    assert phone.snapshot() == before and window.sheet is None
+
+
+def test_el_progreso_avanza_y_dice_en_que_va(window, monkeypatch):
+    seen = []
+    original = window._advance
+    monkeypatch.setattr(window, "_advance", lambda f, text: (seen.append((f, text)), original(f, text)))
+    window.examine()
+    wait(window)
+    seen.clear()
+    window.apply()
+    window.accept_button.invoke()
+    wait(window)
+    assert [f for f, _ in seen] == sorted(f for f, _ in seen)
+    assert seen[0][1].startswith("1 de 7") and seen[-1][1].startswith("7 de 7")
+
+
+def test_un_error_se_muestra_y_la_ventana_sigue_viva(window):
+    def fail():
+        raise AdbError("No hay ningún teléfono disponible.")
+
+    window.connector = fail
+    window.examine()
+    wait(window)
+    assert window.title.cget("text") == "No se pudo completar"
+    assert "ningún teléfono" in window.detail.cget("text")
+    assert window.examine_button.cget("state") == "normal"
+
+
+def test_cambiar_de_perfil_rehace_la_propuesta(window):
+    window.examine()
+    wait(window)
+    before = len(window.chosen)
+    window.profile.set("Mayor")
+    window.replan()
+    wait(window)
+    assert len(window.chosen) == before + 2  # letra e iconos
+
+
+def test_recuerda_el_tema(window):
+    assert gui.load_theme() == "Automático"
+    window._change_theme("Oscuro")
+    assert ctk.get_appearance_mode() == "Dark"
+    assert gui.load_theme() == "Oscuro"
+    (gui.home() / "ajustes.json").write_text("roto", encoding="utf-8")
+    assert gui.load_theme() == "Automático"
+
+
+def test_liberar_controles_viejos_no_frena_el_trabajo(window, phone):
+    """Python puede limpiar memoria en cualquier hilo.
+
+    Si lo hace el que habla con el teléfono, borrar fuentes y variables de Tk
+    lo deja esperando a la ventana. Pasó en macOS con Python 3.10.
+    """
+    window.examine()
+    wait(window)
+    window._draw_list()  # deja controles viejos por liberar
+    collecting = []
+
+    def connect():
+        collecting.append(gc.isenabled())
+        return phone
+
+    window.connector = connect
+    window.examine()
+    wait(window)
+    assert collecting == [False]
+    assert gc.isenabled()

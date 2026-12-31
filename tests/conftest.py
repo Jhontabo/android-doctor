@@ -1,0 +1,129 @@
+"""Teléfono simulado. Ninguna prueba habla con un teléfono de verdad."""
+
+import re
+import shlex
+import subprocess
+
+import pytest
+
+from android_doctor.adb import DeviceLost
+
+SERIAL = "FAKE0001"
+
+
+@pytest.fixture(autouse=True)
+def isolated(monkeypatch, tmp_path):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Una prueba intentó ejecutar un programa real")
+
+    monkeypatch.setattr(subprocess, "run", forbidden)
+    monkeypatch.setenv("ANDROID_DOCTOR_HOME", str(tmp_path / "home"))
+
+
+class FakePhone:
+    """Imita lo justo de un teléfono: recuerda apps, ajustes y permisos."""
+
+    def __init__(self):
+        self.serial = SERIAL
+        self.enabled = {
+            "com.google.android.gms", "com.whatsapp", "com.facebook.services", "com.facebook.lite",
+            "com.google.android.youtube", "com.motorola.help", "com.google.android.apps.maps",
+            "com.launcher.nice", "com.example.game", "com.nequi.MobileApp", "com.miui.analytics",
+        }
+        self.disabled = set()
+        self.third = {"com.whatsapp", "com.facebook.lite", "com.launcher.nice", "com.example.game", "com.nequi.MobileApp"}
+        self.settings = {("global", "window_animation_scale"): "1.0", ("system", "font_scale"): "1.0"}
+        self.appops = {}
+        self.density = None
+        self.log = []
+        self.lose_after = None  # se desconecta tras N cambios
+        self.launch_ms = 1000
+
+    def connect(self):
+        pass
+
+    def snapshot(self):
+        return (frozenset(self.enabled), frozenset(self.disabled), dict(self.settings), dict(self.appops), self.density)
+
+    def shell(self, command, timeout=30, check=False, retries=2):
+        self.log.append(command)
+        command = command.removesuffix(" 2>&1")
+        if self._changes(command) and self.lose_after is not None:
+            if self.lose_after == 0:
+                raise DeviceLost("desconectado")
+            self.lose_after -= 1
+        return self._answer(command)
+
+    @staticmethod
+    def _changes(command):
+        return re.match(r"pm (disable|enable|uninstall|trim)|settings (put|delete)|wm density \S|cmd appops set", command)
+
+    def _answer(self, command):
+        words = shlex.split(command)
+        if command.startswith("getprop"):
+            return "motorola\nmoto test\n10\n2021-10-01\n"
+        if command == "cat /proc/meminfo":
+            return "MemTotal:        1846936 kB\nMemAvailable:     730076 kB\n"
+        if command == "df -k /data":
+            return "Filesystem 1K-blocks Used Available Use% Mounted on\n/dev/block/x 22723564 19900000 2500000  89% /data\n"
+        if command == "dumpsys battery":
+            return "  level: 47\n  temperature: 314\n  health: 2\n"
+        if command.startswith("date"):
+            return "2026-12-31\n"
+        if command.startswith("cat /sys/class/power_supply"):
+            return "1263\n"
+        if command.startswith("pm list packages") and "--user 0" not in command:
+            return ""  # con perfil de trabajo, Android responde solo un error
+        if command == "pm list packages --user 0 -e":
+            return "".join(f"package:{p}\n" for p in sorted(self.enabled))
+        if command == "pm list packages --user 0 -3":
+            return "".join(f"package:{p}\n" for p in sorted(self.third))
+        if "category.HOME" in command:
+            return "priority=0 isDefault=true\ncom.launcher.nice/.Home\n"
+        if "category.LAUNCHER" in command:
+            return f"priority=0\n{words[-1]}/.Main\n"
+        if command.startswith("am start"):
+            return f"Status: ok\nLaunchState: COLD\nTotalTime: {self.launch_ms}\n"
+        if command == "dumpsys usagestats":
+            row = '  package={} totalTimeUsed="1" lastTimeUsed="{} 10:00:00" appLaunchCount={} \n'
+            return (
+                row.format("com.google.android.youtube", "2026-12-30", 5)
+                + row.format("com.example.game", "2026-06-01", 2)
+                + row.format("com.motorola.help", "2026-12-31", 0)
+            )
+        if words[:2] == ["pm", "disable-user"]:
+            self.enabled.discard(words[-1])
+            self.disabled.add(words[-1])
+            return f"Package {words[-1]} new state: disabled-user\n"
+        if words[:2] == ["pm", "enable"]:
+            self.disabled.discard(words[-1])
+            self.enabled.add(words[-1])
+            return f"Package {words[-1]} new state: enabled\n"
+        if words[:2] == ["pm", "uninstall"]:
+            self.enabled.discard(words[-1])
+            return "Success\n"
+        if words[:2] == ["settings", "get"]:
+            return self.settings.get((words[2], words[3]), "null") + "\n"
+        if words[:2] == ["settings", "put"]:
+            self.settings[words[2], words[3]] = words[4]
+        elif words[:2] == ["settings", "delete"]:
+            self.settings.pop((words[2], words[3]), None)
+        elif words[:3] == ["cmd", "appops", "get"]:
+            mode = self.appops.get(words[3])
+            return f"RUN_ANY_IN_BACKGROUND: {mode}\n" if mode else "No operations.\nDefault mode: allow\n"
+        elif words[:3] == ["cmd", "appops", "set"]:
+            if words[-1] == "default":
+                self.appops.pop(words[3], None)
+            else:
+                self.appops[words[3]] = words[-1]
+        elif words[:2] == ["wm", "density"]:
+            if len(words) == 2:
+                extra = f"Override density: {self.density}\n" if self.density else ""
+                return "Physical density: 280\n" + extra
+            self.density = None if words[2] == "reset" else words[2]
+        return ""
+
+
+@pytest.fixture
+def phone():
+    return FakePhone()

@@ -1,0 +1,257 @@
+{
+  "schema": 1,
+  "packages": [
+    {
+      "id": "com.android.bips",
+      "name": "Impresión integrada",
+      "level": "optional",
+      "impact": "No se podrá imprimir desde el teléfono.",
+      "tested": true
+    },
+    {
+      "id": "com.android.dreams.basic",
+      "name": "Protector de pantalla básico",
+      "level": "recommended",
+      "impact": "No habrá protector de pantalla al cargar.",
+      "tested": true
+    },
+    {
+      "id": "com.android.egg",
+      "name": "Juego oculto de Android",
+      "level": "recommended",
+      "impact": "Ninguno.",
+      "tested": true
+    },
+    {
+      "id": "com.android.printspooler",
+      "name": "Cola de impresión",
+      "level": "optional",
+      "impact": "No se podrá imprimir ni guardar como PDF.",
+      "tested": true
+    },
+    {
+      "id": "com.android.traceur",
+      "name": "Rastreo del sistema",
+      "level": "recommended",
+      "impact": "Solo lo usan desarrolladores.",
+      "tested": true
+    },
+    {
+      "id": "com.facebook.appmanager",
+      "name": "Facebook App Manager",
+      "level": "recommended",
+      "impact": "Facebook deja de actualizarse por su cuenta; se actualiza desde Play Store.",
+      "tested": true
+    },
+    {
+      "id": "com.facebook.services",
+      "name": "Facebook Services",
+      "level": "recommended",
+      "impact": "Ninguno visible en las apps de Facebook.",
+      "tested": true
+    },
+    {
+      "id": "com.facebook.system",
+      "name": "Facebook App Installer",
+      "level": "recommended",
+      "impact": "Ninguno visible en las apps de Facebook.",
+      "tested": true
+    },
+    {
+      "id": "com.google.android.apps.maps",
+      "name": "Google Maps",
+      "level": "optional",
+      "impact": "No habrá navegación ni mapas de Google.",
+      "tested": true
+    },
+    {
+      "id": "com.google.android.apps.photos",
+      "name": "Google Fotos",
+      "level": "manual",
+      "impact": "Las fotos nuevas dejan de respaldarse en la nube. Comprueba que haya otra galería.",
+      "tested": true
+    },
+    {
+      "id": "com.google.android.apps.tachyon",
+      "name": "Google Meet",
+      "level": "manual",
+      "impact": "No se podrán recibir videollamadas de Meet.",
+      "tested": true
+    },
+    {
+      "id": "com.google.android.apps.wellbeing",
+      "name": "Bienestar digital",
+      "level": "optional",
+      "impact": "Se pierden los límites de tiempo de uso.",
+      "tested": true
+    },
+    {
+      "id": "com.google.android.calendar",
+      "name": "Google Calendar",
+      "level": "manual",
+      "impact": "No llegarán recordatorios del calendario.",
+      "tested": true
+    },
+    {
+      "id": "com.google.android.feedback",
+      "name": "Comentarios de Google",
+      "level": "recommended",
+      "impact": "No se enviarán informes de fallos a Google.",
+      "tested": true
+    },
+    {
+      "id": "com.google.android.gm",
+      "name": "Gmail",
+      "level": "manual",
+      "impact": "No llegarán avisos de correo.",
+      "tested": true
+    },
+    {
+      "id": "com.google.android.googlequicksearchbox",
+      "name": "Google y Asistente",
+      "level": "manual",
+      "impact": "No funcionarán el Asistente ni el buscador de Google.",
+      "tested": true
+    },
+    {
+      "id": "com.google.android.music",
+      "name": "Google Play Música",
+      "level": "recommended",
+      "impact": "Ninguno: el servicio ya no existe.",
+      "tested": true
+    },
+    {
+      "id": "com.google.android.printservice.recommendation",
+      "name": "Recomendaciones de impresión",
+      "level": "recommended",
+      "impact": "No se sugerirán complementos de impresoras.",
+      "tested": true
+    },
+    {
+      "id": "com.google.android.projection.gearhead",
+      "name": "Android Auto",
+      "level": "manual",
+      "impact": "El teléfono no se conectará a la pantalla del carro.",
+      "tested": true
+    },
+    {
+      "id": "com.google.android.videos",
+      "name": "Google TV",
+      "level": "recommended",
+      "impact": "No se podrán ver películas compradas en Google.",
+      "tested": true
+    },
+    {
+      "id": "com.google.android.youtube",
+      "name": "YouTube",
+      "level": "optional",
+      "impact": "Los videos se abrirán en el navegador.",
+      "tested": true
+    },
+    {
+      "id": "com.lenovo.lsf.user",
+      "name": "Cuenta Lenovo",
+      "level": "recommended",
+      "impact": "No se podrá usar la cuenta Lenovo en el teléfono.",
+      "tested": true
+    },
+    {
+      "id": "com.lmi.motorola.rescuesecurity",
+      "name": "Asistencia remota (Motorola)",
+      "level": "recommended",
+      "impact": "El soporte de Motorola no podrá conectarse al teléfono.",
+      "tested": true
+    },
+    {
+      "id": "com.miui.analytics",
+      "name": "Analítica de Xiaomi",
+      "level": "optional",
+      "impact": "Se espera que ninguno.",
+      "tested": false
+    },
+    {
+      "id": "com.miui.msa.global",
+      "name": "Servicio de anuncios de Xiaomi",
+      "level": "optional",
+      "impact": "Se espera menos publicidad en las apps de Xiaomi.",
+      "tested": false
+    },
+    {
+      "id": "com.miui.yellowpage",
+      "name": "Páginas amarillas de Xiaomi",
+      "level": "optional",
+      "impact": "Podría no identificar números de empresas.",
+      "tested": false
+    },
+    {
+      "id": "com.motorola.bach.modemstats",
+      "name": "Estadísticas del módem (Motorola)",
+      "level": "recommended",
+      "impact": "Ninguno en el uso diario.",
+      "tested": true
+    },
+    {
+      "id": "com.motorola.brapps",
+      "name": "Apps sugeridas (Motorola)",
+      "level": "recommended",
+      "impact": "Ninguno en el uso diario.",
+      "tested": true
+    },
+    {
+      "id": "com.motorola.bug2go",
+      "name": "Informes de fallos (Motorola)",
+      "level": "recommended",
+      "impact": "No se enviarán informes a Motorola.",
+      "tested": true
+    },
+    {
+      "id": "com.motorola.ccc.notification",
+      "name": "Notificaciones de Motorola",
+      "level": "recommended",
+      "impact": "No llegarán promociones ni consejos de Motorola.",
+      "tested": true
+    },
+    {
+      "id": "com.motorola.demo",
+      "name": "Modo demostración (Motorola)",
+      "level": "recommended",
+      "impact": "Ninguno: es para tiendas.",
+      "tested": true
+    },
+    {
+      "id": "com.motorola.genie",
+      "name": "Ayuda del dispositivo (Motorola)",
+      "level": "recommended",
+      "impact": "Ninguno en el uso diario.",
+      "tested": true
+    },
+    {
+      "id": "com.motorola.help",
+      "name": "Ayuda de Motorola",
+      "level": "recommended",
+      "impact": "Ninguno en el uso diario.",
+      "tested": true
+    },
+    {
+      "id": "com.motorola.motocare",
+      "name": "Moto Care",
+      "level": "recommended",
+      "impact": "No habrá diagnóstico ni soporte de Motorola.",
+      "tested": true
+    },
+    {
+      "id": "com.motorola.motocare.internal",
+      "name": "Moto Care (servicio)",
+      "level": "recommended",
+      "impact": "No habrá diagnóstico ni soporte de Motorola.",
+      "tested": true
+    },
+    {
+      "id": "com.xiaomi.glgm",
+      "name": "Juegos de Xiaomi",
+      "level": "optional",
+      "impact": "No se podrá abrir la tienda de juegos.",
+      "tested": false
+    }
+  ]
+}

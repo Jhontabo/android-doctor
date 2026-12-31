@@ -1,0 +1,12 @@
+name: Probé un teléfono
+description: Cuenta cómo fue en tu modelo
+labels: [compatibilidad]
+body:
+  - type: input
+    id: phone
+    attributes: { label: Modelo y versión de Android }
+    validations: { required: true }
+  - type: textarea
+    id: result
+    attributes: { label: Qué funcionó y qué no, description: Incluye el diagnóstico sin datos personales. }
+    validations: { required: true }
