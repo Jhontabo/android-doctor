@@ -1,0 +1,15 @@
+{
+  "name": "android-doctor",
+  "description": "Android Doctor for Claude Code: diagnose and lighten an Android phone, and undo the changes",
+  "owner": {
+    "name": "Android Doctor contributors",
+    "url": "https://github.com/Jhontabo/android-doctor"
+  },
+  "plugins": [
+    {
+      "name": "android-doctor",
+      "source": "./plugins/android-doctor",
+      "description": "Lets Claude examine your Android phone, suggest what to remove, apply what you approve and undo it"
+    }
+  ]
+}

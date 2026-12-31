@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "Colaboradores de Android Doctor" }]
-keywords = ["android", "adb", "debloat", "performance", "xiaomi", "motorola"]
+keywords = ["android", "adb", "debloat", "performance", "xiaomi", "motorola", "mcp"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
@@ -24,7 +24,9 @@ dependencies = []
 
 [project.optional-dependencies]
 ventana = ["customtkinter>=5.2.2"]
-dev = ["pytest>=8", "ruff>=0.8", "customtkinter>=5.2.2"]
+# Servidor para agentes de IA (Claude Code, Codex): android-doctor mcp
+mcp = ["mcp>=2.3,<3"]
+dev = ["pytest>=8", "ruff>=0.8", "customtkinter>=5.2.2", "mcp>=2.3,<3"]
 
 [project.scripts]
 android-doctor = "android_doctor.cli:main"

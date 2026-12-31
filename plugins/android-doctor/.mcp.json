@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "android-doctor": {
+      "command": "uvx",
+      "args": ["--from", "android-doctor[mcp] @ git+https://github.com/Jhontabo/android-doctor", "android-doctor", "mcp"]
+    }
+  }
+}

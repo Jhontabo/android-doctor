@@ -2,7 +2,7 @@
 
 [Español](es/arquitectura.md)
 
-The engine and the command line are plain Python with no dependencies. The window uses [CustomTkinter](https://customtkinter.tomschimansky.com/). Each module has one job:
+The engine and the command line are plain Python with no dependencies. The window uses [CustomTkinter](https://customtkinter.tomschimansky.com/), and the server for AI agents uses the official [MCP SDK](https://github.com/modelcontextprotocol/python-sdk). Both are optional. Each module has one job:
 
 | Module | Job |
 |---|---|
@@ -17,6 +17,8 @@ The engine and the command line are plain Python with no dependencies. The windo
 | `i18n.py`, `settings.py` | Languages and preferences |
 | `gui.py` | Window. Talks to the phone in another thread |
 | `ui.py`, `cli.py` | Terminal and commands |
+| `agent.py` | The same steps for AI agents, with no keyboard questions. Changes need a confirmation code |
+| `mcp_server.py` | Publishes `agent.py` as an MCP server. See [AI agents](agents.md) |
 
 ## Decisions
 

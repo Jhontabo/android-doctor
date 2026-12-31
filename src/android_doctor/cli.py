@@ -168,6 +168,17 @@ def cmd_window(_: argparse.Namespace) -> int:
     return open_window()
 
 
+def cmd_mcp(_: argparse.Namespace) -> int:
+    try:
+        from .mcp_server import main as serve
+    except ImportError as exc:
+        raise AdbError(
+            t("The MCP server needs {name}. Install it with: pip install \"android-doctor[mcp]\"", name=exc.name)
+        ) from exc
+
+    return serve()
+
+
 # Los nombres en español siguen funcionando.
 SPANISH_PROFILES = {"equilibrado": "balanced", "ligero": "lean", "mayor": "senior"}
 
@@ -218,6 +229,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     command = commands.add_parser("window", aliases=["ventana"], help=t("opens the window"))
     command.set_defaults(run=cmd_window)
+
+    command = commands.add_parser("mcp", help=t("lets AI agents like Claude Code and Codex use Android Doctor"))
+    command.set_defaults(run=cmd_mcp)
     return parser
 
 
