@@ -47,6 +47,14 @@ Taken with a simulated phone.
 
 ## Installation
 
+### Windows, without Python
+
+Download `AndroidDoctor.exe` from the [releases page](https://github.com/Jhontabo/android-doctor/releases). You also need `adb`, from the [Android platform-tools](https://developer.android.com/tools/releases/platform-tools), in your `PATH`.
+
+The file is not signed, so Windows may show a warning the first time.
+
+### With Python
+
 You need Python 3.10 or later and `adb`, which comes with the [Android platform-tools](https://developer.android.com/tools/releases/platform-tools).
 
 ```sh
