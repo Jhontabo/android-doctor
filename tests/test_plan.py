@@ -94,3 +94,27 @@ def test_catalogo_coherente():
         assert entry.name and entry.impact
         assert not catalog.is_protected(entry.id)
         assert entry.tested or entry.level != "recommended"
+
+
+def ajustes(phone, profile="senior"):
+    return {a.apply.split()[3]: a for a in tuning_actions(phone, collect(phone), profile) if a.kind == "setting"}
+
+
+def test_no_vuelve_a_poner_animaciones_que_la_persona_quito(phone):
+    phone.settings[("global", "window_animation_scale")] = "0"  # 'Quitar animaciones'
+    phone.settings[("global", "transition_animation_scale")] = "0.0"
+    phone.settings[("global", "animator_duration_scale")] = "0.5"
+    assert not {"window_animation_scale", "transition_animation_scale", "animator_duration_scale"} & set(ajustes(phone))
+
+
+def test_acorta_animaciones_normales_o_sin_valor(phone):
+    found = ajustes(phone)
+    assert found["window_animation_scale"].apply.endswith(" 0.5")  # estaba en 1.0
+    assert found["animator_duration_scale"].undo == "settings delete global animator_duration_scale"  # null
+
+
+def test_no_achica_un_texto_que_ya_es_grande(phone):
+    phone.settings[("system", "font_scale")] = "1.3"
+    assert "font_scale" not in ajustes(phone)
+    phone.settings[("system", "font_scale")] = "1.0"
+    assert ajustes(phone)["font_scale"].apply.endswith(" 1.15")

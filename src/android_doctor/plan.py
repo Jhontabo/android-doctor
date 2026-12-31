@@ -132,9 +132,24 @@ def app_actions(facts: Facts, profile: str) -> tuple[list[Action], list[Action]]
     return factory, installed
 
 
-def _setting(adb: Adb, namespace: str, key: str, value: str, title: str, impact: str) -> Action | None:
+def _number(text: str) -> float | None:
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def _setting(
+    adb: Adb, namespace: str, key: str, value: str, title: str, impact: str, raise_only: bool = False
+) -> Action | None:
+    """Propone cambiar un ajuste. Nunca lo lleva en contra de lo que la persona ya eligió.
+
+    Las animaciones solo se acortan: si alguien las quitó (0), no se vuelven a poner.
+    Con `raise_only`, el valor solo sube: un texto ya más grande no se achica.
+    """
     current = adb.shell(f"settings get {namespace} {key}").strip()
-    if current == value:
+    now, target = _number(current), float(value)
+    if now is not None and (now >= target if raise_only else now <= target):
         return None
     if current in ("", "null"):
         undo = f"settings delete {namespace} {key}"
@@ -169,7 +184,9 @@ def tuning_actions(adb: Adb, facts: Facts, profile: str) -> list[Action]:
                 package=package, selected=True,
             ))
     if profile == "senior":
-        actions.append(_setting(adb, "system", "font_scale", "1.15", t("15% larger text"), t("None.")))
+        actions.append(
+            _setting(adb, "system", "font_scale", "1.15", t("15% larger text"), t("None."), raise_only=True)
+        )
         sizes = parsers.density(adb.shell("wm density"))
         if sizes and sizes[1] is None:
             larger = round(sizes[0] * 1.07)
