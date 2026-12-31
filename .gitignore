@@ -12,3 +12,6 @@ dist/
 sesiones/
 *.log
 /*.png
+
+# Built website
+_site/

@@ -32,6 +32,17 @@ Es un solo archivo y no hace falta programar. Mira [traducir.md](traducir.md).
 - Si propones una optimización, acompáñala de mediciones de antes y después.
 - Los textos van en inglés sencillo dentro de `t("...")`, con su versión en español. Mira [traducir.md](traducir.md).
 
+## Página web
+
+La [página](https://jhontabo.github.io/android-doctor/es/) está en `site/`, con un archivo de textos por idioma en `site/texts/`. Para verla en tu computador:
+
+```sh
+python site/build.py
+python -m http.server --directory _site
+```
+
+Se publica sola cuando un cambio llega a `main`. El botón de descarga usa la versión de `src/android_doctor/__init__.py`, así que publica primero esa versión.
+
 ## Privacidad
 
 No publiques números de serie, cuentas, capturas personales ni la carpeta `~/.android-doctor`.

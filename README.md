@@ -1,6 +1,6 @@
 # Android Doctor
 
-**English** · [Español](README.es.md)
+**English** · [Español](README.es.md) · [Website](https://jhontabo.github.io/android-doctor/)
 
 Diagnose a slow Android phone, choose what to turn off, apply it, and **undo it** if you change your mind. No root required.
 

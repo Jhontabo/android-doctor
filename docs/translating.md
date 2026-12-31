@@ -23,6 +23,8 @@ Android Doctor comes in English and Spanish. Any other language is welcome, and 
 
 That is all. The language appears in the window menu and in `--lang` without touching the code.
 
+To translate the [website](https://jhontabo.github.io/android-doctor/) too, copy `site/texts/en.json` in the same way.
+
 ## Rules
 
 - **Keep the parts in braces**, such as `{percent}`. You can move them within the sentence.

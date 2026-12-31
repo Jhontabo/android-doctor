@@ -1,6 +1,6 @@
 # Android Doctor
 
-[English](README.md) · **Español**
+[English](README.md) · **Español** · [Página web](https://jhontabo.github.io/android-doctor/es/)
 
 Diagnostica un teléfono Android lento, te propone qué quitar, lo aplica y te deja **volver atrás**. Sin root.
 

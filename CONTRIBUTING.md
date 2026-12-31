@@ -43,6 +43,17 @@ The tests do not need a phone.
 - If you propose an optimization, include before and after measurements.
 - Write user-facing texts in plain English inside `t("...")`, and add the Spanish version.
 
+## Website
+
+The [website](https://jhontabo.github.io/android-doctor/) lives in `site/`, with one text file per language in `site/texts/`. To see it on your computer:
+
+```sh
+python site/build.py
+python -m http.server --directory _site
+```
+
+It is published automatically when a change reaches `main`. Its download button uses the version in `src/android_doctor/__init__.py`, so publish that release first.
+
 ## Privacy
 
 Do not publish serial numbers, accounts, personal screenshots, or the `~/.android-doctor` folder.
