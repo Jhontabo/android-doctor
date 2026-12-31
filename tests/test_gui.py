@@ -154,3 +154,17 @@ def test_liberar_controles_viejos_no_frena_el_trabajo(window, phone):
     wait(window)
     assert collecting == [False]
     assert gc.isenabled()
+
+
+def test_tras_un_corte_al_aplicar_hay_que_examinar_de_nuevo(window, phone):
+    """La lista vieja ya tiene cambios aplicados: volver a aplicarla no hace nada."""
+    window.examine()
+    wait(window)
+    window.apply()
+    phone.lose_after = 2
+    window.accept_button.invoke()
+    wait(window)
+    assert window.title.cget("text") == "No se pudo completar"
+    assert "Deshacer" in window.detail.cget("text")
+    assert window.chosen == []
+    assert window.apply_button.cget("state") == "disabled"

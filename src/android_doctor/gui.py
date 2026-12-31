@@ -309,6 +309,8 @@ class Window:
         gc.enable()
         if self.changing:
             message += "\n\n" + t("If any change was applied, you can revert it with 'Undo'.")
+            # Esa propuesta ya no vale: aplicarla otra vez no haría nada y diría que sí.
+            self.actions = [[], [], []]
         self.busy = self.changing = False
         self._conclude(BAD, t("Could not finish"), message, t("Examine again"))
         self._refresh()
