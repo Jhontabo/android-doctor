@@ -6,6 +6,7 @@ hilo nunca toca los controles: deja mensajes en una cola que la ventana lee.
 
 from __future__ import annotations
 
+import gc
 import json
 import queue
 import threading
@@ -244,6 +245,10 @@ class Window:
         self.progress.pack(fill="x", padx=60, pady=(4, 16))
         self._clear_log()
         self._refresh()
+        # Python limpia memoria en cualquier hilo. Si el de trabajo borrara controles
+        # viejos, quedaría esperando a la ventana: se limpia aquí y se pausa hasta el final.
+        gc.collect()
+        gc.disable()
 
         def run() -> None:
             try:
@@ -263,11 +268,13 @@ class Window:
         self.detail.configure(text=text)
 
     def _finished(self, done: Callable[[Any], None], result: Any) -> None:
+        gc.enable()
         self.busy = self.changing = False
         done(result)
         self._refresh()
 
     def _failed(self, message: str) -> None:
+        gc.enable()
         if self.changing:
             message += "\n\nSi algún cambio alcanzó a aplicarse, puedes revertirlo con 'Deshacer'."
         self.busy = self.changing = False

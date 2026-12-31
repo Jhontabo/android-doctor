@@ -1,3 +1,4 @@
+import gc
 import time
 
 import pytest
@@ -112,3 +113,25 @@ def test_recuerda_el_tema(window):
     assert gui.load_theme() == "Oscuro"
     (gui.home() / "ajustes.json").write_text("roto", encoding="utf-8")
     assert gui.load_theme() == "Automático"
+
+
+def test_liberar_controles_viejos_no_frena_el_trabajo(window, phone):
+    """Python puede limpiar memoria en cualquier hilo.
+
+    Si lo hace el que habla con el teléfono, borrar fuentes y variables de Tk
+    lo deja esperando a la ventana. Pasó en macOS con Python 3.10.
+    """
+    window.examine()
+    wait(window)
+    window._draw_list()  # deja controles viejos por liberar
+    collecting = []
+
+    def connect():
+        collecting.append(gc.isenabled())
+        return phone
+
+    window.connector = connect
+    window.examine()
+    wait(window)
+    assert collecting == [False]
+    assert gc.isenabled()

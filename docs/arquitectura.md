@@ -21,5 +21,5 @@ El motor y la terminal son Python puro, sin dependencias. La ventana usa [Custom
 - **Solo se trabaja con el usuario principal (`--user 0`).** El perfil de trabajo y las apps duales no se tocan.
 - **Un dato que falta es `None`**, nunca un valor supuesto. Los formatos cambian entre marcas.
 - **Se mide con la mediana** de varios arranques en frío, sin contar el primero. Menos de un 15 % se considera ruido.
-- **La ventana no congela.** El teléfono se consulta en otro hilo, que solo se comunica por una cola. Las listas largas se dibujan por tandas.
+- **La ventana no congela.** El teléfono se consulta en otro hilo, que solo se comunica por una cola. Mientras trabaja se pausa la limpieza automática de memoria, porque liberar controles desde ese hilo lo bloquearía. Las listas largas se dibujan por tandas.
 - **Las pruebas usan un teléfono simulado** (`tests/conftest.py`) y bloquean cualquier programa real.
