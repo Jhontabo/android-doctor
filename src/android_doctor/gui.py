@@ -7,7 +7,6 @@ hilo nunca toca los controles: deja mensajes en una cola que la ventana lee.
 from __future__ import annotations
 
 import gc
-import json
 import queue
 import threading
 from collections.abc import Callable
@@ -16,12 +15,14 @@ from typing import Any
 
 import customtkinter as ctk
 
+from . import i18n, settings
 from .adb import Adb, AdbError, find_adb
-from .diagnosis import BAD, GOOD, WARN, Finding, diagnose
+from .diagnosis import BAD, GOOD, LEVEL_NAMES, WARN, Finding, diagnose
 from .facts import Facts, collect
-from .measure import compare, measure
-from .plan import PROFILES, Action, app_actions, tuning_actions
-from .session import FAILED, Session, home
+from .i18n import N_, t
+from .measure import VERDICT_NAMES, compare, measure
+from .plan import PROFILE_NAMES, PROFILES, Action, app_actions, tuning_actions
+from .session import FAILED, Session
 
 # Cada color es (claro, oscuro).
 BG = ("#f2f2f7", "#101012")
@@ -37,8 +38,8 @@ OFF = ("#b9c7c2", "#2f3a37")
 OFF_TEXT = ("#ffffff", "#7d8a86")
 LEVEL_COLORS = {GOOD: ("#1f7a4d", "#4cc38a"), WARN: ("#9a5700", "#f0a848"), BAD: ("#b3261e", "#ff7a70")}
 
-THEMES = {"Automático": "system", "Claro": "light", "Oscuro": "dark"}
-TABS = ("Apps de fábrica", "Tus apps", "Ajustes")
+THEMES = {"system": N_("Auto"), "light": N_("Light"), "dark": N_("Dark")}
+TABS = (N_("Preinstalled"), N_("Your apps"), N_("Settings"))
 ROWS_PER_TICK = 4  # dibujar 80 apps de golpe congelaría la ventana
 
 Progress = Callable[[float, str], None]
@@ -51,23 +52,13 @@ def connect() -> Adb:
 
 
 def load_theme() -> str:
-    try:
-        name = json.loads((home() / "ajustes.json").read_text(encoding="utf-8"))["tema"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return "Automático"
-    return name if name in THEMES else "Automático"
-
-
-def save_theme(name: str) -> None:
-    try:
-        home().mkdir(parents=True, exist_ok=True)
-        (home() / "ajustes.json").write_text(json.dumps({"tema": name}, ensure_ascii=False), encoding="utf-8")
-    except OSError:
-        pass  # recordar el tema no es imprescindible
+    old = {"Automático": "system", "Claro": "light", "Oscuro": "dark"}  # versiones anteriores
+    name = settings.load("theme") or old.get(settings.load("tema") or "")
+    return name if name in THEMES else "system"
 
 
 def count_text(count: int) -> str:
-    return f"{count} cambio" if count == 1 else f"{count} cambios"
+    return t("1 change") if count == 1 else t("{count} changes", count=count)
 
 
 class Window:
@@ -132,29 +123,39 @@ class Window:
         names = ctk.CTkFrame(top, fg_color="transparent")
         names.pack(side="left")
         self._label(names, "Android Doctor", 24, True).pack(anchor="w")
-        self.phone = self._label(names, "Ningún teléfono examinado", color=SOFT)
+        self.phone = self._label(names, t("No phone examined yet"), color=SOFT)
         self.phone.pack(anchor="w")
-        self.examine_button = self._button(top, "Examinar teléfono", self.examine, main=True)
+        self.examine_button = self._button(top, t("Examine phone"), self.examine, main=True)
         self.examine_button.pack(side="right")
-        self.theme = self._choice(top, list(THEMES), self._change_theme)
-        self.theme.set(load_theme())
-        self.theme.pack(side="right", padx=14)
+        themes = [t(name) for name in THEMES.values()]
+        self.theme = self._choice(top, themes, lambda name: self._change_theme(list(THEMES)[themes.index(name)]))
+        self.theme.set(t(THEMES[load_theme()]))
+        self.theme.pack(side="right", padx=12)
+        languages = i18n.available()
+        self.language = ctk.CTkOptionMenu(
+            top, values=list(languages.values()), width=96, height=32, corner_radius=10, font=self._font(12),
+            dropdown_font=self._font(12), fg_color=FIELD, button_color=FIELD, button_hover_color=HOVER, text_color=INK,
+            dropdown_fg_color=CARD, dropdown_hover_color=FIELD, dropdown_text_color=INK, text_color_disabled=SOFT,
+            command=lambda name: self._change_language(next(c for c, n in languages.items() if n == name)),
+        )
+        self.language.set(languages[i18n.language()])
+        self.language.pack(side="right")
 
         # Abajo primero, para que nunca lo tape la zona central.
         bottom = ctk.CTkFrame(self.root, fg_color=CARD, corner_radius=20)
         bottom.pack(side="bottom", fill="x", padx=24, pady=(14, 20))
-        self._label(bottom, "Perfil", 12, color=SOFT).pack(side="left", padx=(18, 0))
-        self.profile = self._choice(bottom, [name.capitalize() for name in PROFILES], lambda _: self.replan())
-        self.profile.set("Equilibrado")
+        self._label(bottom, t("Profile"), 12, color=SOFT).pack(side="left", padx=(18, 0))
+        self.profile = self._choice(bottom, [t(name) for name in PROFILE_NAMES.values()], lambda _: self.replan())
+        self.profile.set(t(PROFILE_NAMES["balanced"]))
         self.profile.pack(side="left", padx=(8, 0), pady=13)
         self.measuring = ctk.CTkSwitch(
-            bottom, text="Medir mejora", font=self._font(12), text_color=INK, progress_color=ACCENT,
+            bottom, text=t("Measure"), font=self._font(12), text_color=INK, progress_color=ACCENT,
             fg_color=("#c7c7cc", "#48484a"), button_color=("#63636a", "#ffffff"), button_hover_color=SOFT,
         )
         self.measuring.pack(side="left", padx=14)
-        self.apply_button = self._button(bottom, "Aplicar", self.apply, main=True)
+        self.apply_button = self._button(bottom, t("Apply"), self.apply, main=True)
         self.apply_button.pack(side="right", padx=(8, 13))
-        self.undo_button = self._button(bottom, "Deshacer", self.undo)
+        self.undo_button = self._button(bottom, t("Undo"), self.undo)
         self.undo_button.configure(width=96)
         self.undo_button.pack(side="right")
 
@@ -170,7 +171,9 @@ class Window:
 
         # La zona derecha muestra la propuesta o el progreso, nunca ambos.
         self.proposal = ctk.CTkFrame(self.right, fg_color="transparent")
-        self.tabs = self._choice(self.proposal, list(TABS), self._change_tab)
+        self.tabs = self._choice(
+            self.proposal, [t(name) for name in TABS], lambda name: self._open_tab(self.tabs.cget("values").index(name))
+        )
         self.tabs.pack(fill="x", padx=6, pady=(4, 6))
         self.hint = self._label(self.proposal, "", 12, color=SOFT)
         self.hint.pack(anchor="w", padx=12)
@@ -215,9 +218,38 @@ class Window:
         self.big.configure(text=text, font=self._font(size, True), text_color=color, fg_color=background)
 
     def _change_theme(self, name: str) -> None:
-        ctk.set_appearance_mode(THEMES[name])
-        save_theme(name)
+        ctk.set_appearance_mode(name)
+        settings.save("theme", name)
         self._color_log()
+
+    def _change_language(self, code: str) -> None:
+        """Vuelve a dibujar la ventana en otro idioma sin perder lo marcado."""
+        if self.busy or code == i18n.language():
+            return
+        profile, measuring = self._profile, self.measuring.get()
+        i18n.set_language(code)
+        settings.save("language", code)
+        self.drawing += 1  # detiene el dibujo de la lista anterior
+        for child in self.root.winfo_children():
+            child.destroy()
+        self.sheet = None
+        self.width = 0
+        self.row_labels = []
+        self._build()
+        self.profile.set(t(PROFILE_NAMES[profile]))
+        if measuring:
+            self.measuring.select()
+        self._show_findings(diagnose(self.facts) if self.facts else [])
+        self._show_phone()
+        if any(self.actions):
+            self.replan(keep_selection=True)
+        else:
+            self._show_welcome()
+        self._refresh()
+
+    def _show_phone(self) -> None:
+        if self.facts:
+            self.phone.configure(text=f"{self.facts.brand} {self.facts.model}  ·  Android {self.facts.android}")
 
     # --- Trabajo en segundo plano ------------------------------------------
 
@@ -256,7 +288,7 @@ class Window:
             except AdbError as exc:
                 self._post(self._failed, str(exc))
             except Exception as exc:  # un fallo inesperado no debe dejar la ventana bloqueada
-                self._post(self._failed, f"Error inesperado: {type(exc).__name__}: {exc}")
+                self._post(self._failed, t("Unexpected error: {error}", error=f"{type(exc).__name__}: {exc}"))
             else:
                 self._post(self._finished, done, result)
 
@@ -276,9 +308,9 @@ class Window:
     def _failed(self, message: str) -> None:
         gc.enable()
         if self.changing:
-            message += "\n\nSi algún cambio alcanzó a aplicarse, puedes revertirlo con 'Deshacer'."
+            message += "\n\n" + t("If any change was applied, you can revert it with 'Undo'.")
         self.busy = self.changing = False
-        self._conclude(BAD, "No se pudo completar", message, "Examinar de nuevo")
+        self._conclude(BAD, t("Could not finish"), message, t("Examine again"))
         self._refresh()
 
     def _conclude(self, level: str, title: str, detail: str, button: str) -> None:
@@ -296,7 +328,7 @@ class Window:
 
     @property
     def _profile(self) -> str:
-        return self.profile.get().lower()
+        return next(key for key, name in PROFILE_NAMES.items() if t(name) == self.profile.get())
 
     def examine(self) -> None:
         if self.busy:
@@ -304,38 +336,41 @@ class Window:
         profile = self._profile
 
         def job(progress: Progress) -> tuple[Adb, Facts, list[list[Action]]]:
-            progress(0.02, "Buscando el teléfono")
+            progress(0.02, t("Looking for the phone"))
             adb = self.connector()
             facts = collect(adb, progress=progress)
-            progress(0.9, "Preparando la propuesta")
+            progress(0.9, t("Preparing the suggestions"))
             return adb, facts, self._plan(adb, facts, profile)
 
         def done(result: tuple[Adb, Facts, list[list[Action]]]) -> None:
             self.adb, self.facts, self.actions = result
-            self.phone.configure(text=f"{self.facts.brand} {self.facts.model}  ·  Android {self.facts.android}")
+            self._show_phone()
             self._show_findings(diagnose(self.facts))
-            self._change_tab(TABS[0])
+            self._open_tab(0)
 
-        self._work("Examinando el teléfono", job, done)
+        self._work(t("Examining the phone"), job, done)
 
     @staticmethod
     def _plan(adb: Adb, facts: Facts, profile: str) -> list[list[Action]]:
         return [*app_actions(facts, profile), tuning_actions(adb, facts, profile)]
 
-    def replan(self) -> None:
+    def replan(self, keep_selection: bool = False) -> None:
         if self.busy or self.adb is None or self.facts is None or not any(self.actions):
             return
         adb, facts, profile = self.adb, self.facts, self._profile
+        marked = {a.apply: a.selected for group in self.actions for a in group} if keep_selection else {}
 
         def job(progress: Progress) -> list[list[Action]]:
-            progress(0.3, PROFILES[profile])
+            progress(0.3, t(PROFILES[profile]))
             return self._plan(adb, facts, profile)
 
         def done(result: list[list[Action]]) -> None:
+            for action in (a for group in result for a in group):
+                action.selected = marked.get(action.apply, action.selected)
             self.actions = result
-            self._change_tab(TABS[self.tab])
+            self._open_tab(self.tab)
 
-        self._work(f"Perfil {profile}", job, done)
+        self._work(t("Preparing the suggestions"), job, done)
 
     @property
     def chosen(self) -> list[Action]:
@@ -346,9 +381,12 @@ class Window:
             return
         chosen = self.chosen
         self._ask(
-            f"¿Aplico {count_text(len(chosen))}?",
-            f"En {self.facts.brand} {self.facts.model}. Podrás deshacerlos, salvo el vaciado de caché.",
-            [a.summary for a in chosen], "Aplicar", lambda: self._apply(chosen),
+            t("Apply {changes}?", changes=count_text(len(chosen))),
+            t(
+                "On {phone}. You can undo them, except for clearing caches.",
+                phone=f"{self.facts.brand} {self.facts.model}",
+            ),
+            [a.summary for a in chosen], t("Apply"), lambda: self._apply(chosen),
         )
 
     def _apply(self, chosen: list[Action]) -> None:
@@ -358,13 +396,13 @@ class Window:
         self.changing = True
         # Medir tarda mucho más que aplicar, así que se lleva casi toda la barra.
         start, end = (0.45, 0.55) if measuring else (0.0, 1.0)
-        warning = "No toques el teléfono: abriré y cerraré algunas apps."
+        warning = t("Don't touch the phone: I will open and close some apps.")
 
         def job(progress: Progress) -> tuple[int, list]:
             before = None
             if measuring:
                 before = measure(
-                    adb, facts.enabled, progress=lambda f: progress(f * start, f"Midiendo antes. {warning}")
+                    adb, facts.enabled, progress=lambda f: progress(f * start, f"{t('Measuring before.')} {warning}")
                 )
             session = Session.create(adb.serial or "", facts.model, chosen)
             session.apply(adb, self._report, self._steps(progress, len(chosen), start, end))
@@ -373,7 +411,7 @@ class Window:
                 removed = {a.package for a in chosen if a.kind == "disable"}
                 after = measure(
                     adb, facts.enabled - removed,
-                    progress=lambda f: progress(end + f * (1 - end), f"Midiendo después. {warning}"),
+                    progress=lambda f: progress(end + f * (1 - end), f"{t('Measuring after.')} {warning}"),
                 )
                 rows = compare(before, after)
             return sum(a.status == FAILED for a in chosen), rows
@@ -381,21 +419,23 @@ class Window:
         def done(result: tuple[int, list]) -> None:
             failed, rows = result
             if rows:
-                self._write("\nAntes y después")
+                self._write("\n" + t("Before and after"))
             for row in rows:
-                tag = {"mejor": GOOD, "peor": BAD}.get(row.verdict, "")
-                self._write(f"{row.name}: {row.before} → {row.after} ({row.verdict})", tag)
+                tag = {"better": GOOD, "worse": BAD}.get(row.verdict, "")
+                self._write(f"{row.name}: {row.before} → {row.after} ({t(VERDICT_NAMES[row.verdict])})", tag)
             self.actions = [[], [], []]
-            text = "Ya puedes desconectar el teléfono. Reinícialo para que empiece limpio."
-            if any(row.verdict == "peor" for row in rows):
-                text += " Algo empeoró: puedes volver atrás con 'Deshacer'."
+            text = t("You can unplug the phone now. Restart it so it starts clean.")
+            if any(row.verdict == "worse" for row in rows):
+                text += " " + t("Something got worse: you can go back with 'Undo'.")
             if failed:
-                self._conclude(WARN, f"Terminó, con {failed} de {len(chosen)} sin aplicar", text, "Examinar de nuevo")
+                title = t("Finished, but {failed} of {total} failed", failed=failed, total=len(chosen))
+                self._conclude(WARN, title, text, t("Examine again"))
             else:
-                applied = "1 cambio aplicado" if len(chosen) == 1 else f"{len(chosen)} cambios aplicados"
-                self._conclude(GOOD, f"Listo, {applied}", text, "Examinar de nuevo")
+                count = len(chosen)
+                title = t("Done, 1 change applied") if count == 1 else t("Done, {count} changes applied", count=count)
+                self._conclude(GOOD, title, text, t("Examine again"))
 
-        self._work("Aplicando cambios", job, done)
+        self._work(t("Applying changes"), job, done)
         self._show_log()
 
     def _steps(self, progress: Progress, total: int, start: float, end: float) -> Callable[[Action], None]:
@@ -404,7 +444,10 @@ class Window:
 
         def starting(action: Action) -> None:
             nonlocal number
-            progress(start + (end - start) * number / total, f"{number + 1} de {total}  ·  {action.title}")
+            progress(
+                start + (end - start) * number / total,
+                t("{number} of {total}", number=number + 1, total=total) + f"  ·  {action.title}",
+            )
             number += 1
 
         return starting
@@ -420,7 +463,7 @@ class Window:
             return
 
         def job(progress: Progress) -> tuple[Adb, Session | None]:
-            progress(0.3, "Buscando la última sesión de este teléfono")
+            progress(0.3, t("Looking for this phone's last session"))
             adb = self.connector()
             return adb, Session.latest(adb.serial or "")
 
@@ -428,17 +471,18 @@ class Window:
             adb, session = result
             if session is None:
                 self._conclude(
-                    GOOD, "No hay nada por deshacer", "Este teléfono no tiene cambios pendientes de revertir.",
-                    "Examinar teléfono",
+                    GOOD, t("Nothing to undo"), t("This phone has no changes left to revert."),
+                    t("Examine phone"),
                 )
                 return
             self._restore_view()
             self._ask(
-                f"¿Deshago {count_text(len(session.undoable))}?", "El teléfono volverá a como estaba antes.",
-                [a.summary for a in session.undoable], "Deshacer", lambda: self._undo(adb, session),
+                t("Undo {changes}?", changes=count_text(len(session.undoable))),
+                t("The phone will go back to how it was."),
+                [a.summary for a in session.undoable], t("Undo"), lambda: self._undo(adb, session),
             )
 
-        self._work("Un momento", job, done)
+        self._work(t("One moment"), job, done)
 
     def _undo(self, adb: Adb, session: Session) -> None:
         self.changing = True
@@ -449,13 +493,16 @@ class Window:
             left = len(session.undoable)
             if left:
                 self._conclude(
-                    WARN, f"No se pudo deshacer {count_text(left)}", "Puedes volver a intentarlo.", "Examinar de nuevo"
+                    WARN, t("Could not undo {changes}", changes=count_text(left)),
+                    t("You can try again."), t("Examine again")
                 )
             else:
-                self._conclude(GOOD, "Listo, todo deshecho", "El teléfono quedó como antes.", "Examinar de nuevo")
+                self._conclude(
+                    GOOD, t("Done, everything undone"), t("The phone is back to how it was."), t("Examine again")
+                )
 
         self._work(
-            "Deshaciendo cambios",
+            t("Undoing changes"),
             lambda progress: session.undo(adb, self._report, self._steps(progress, total, 0.0, 1.0)),
             done,
         )
@@ -487,7 +534,7 @@ class Window:
             self._dismiss()
             accept()
 
-        self._button(buttons, "Cancelar", self._dismiss).pack(side="left", padx=6)
+        self._button(buttons, t("Cancel"), self._dismiss).pack(side="left", padx=6)
         self.accept_button = self._button(buttons, button, accepted, main=True)
         self.accept_button.pack(side="left", padx=6)
 
@@ -507,22 +554,21 @@ class Window:
     def _show_welcome(self) -> None:
         self._show_panel()
         self._mark("USB", 24, INK, FIELD)
-        self.title.configure(text="Conecta el teléfono por USB")
+        self.title.configure(text=t("Connect the phone by USB"))
         self.detail.configure(
-            text="Desbloquéalo, activa la depuración por USB y pulsa Examinar teléfono.\n"
-            "Examinar solo lee: no cambia nada."
+            text=t("Unlock it, turn on USB debugging, and click Examine phone.")
+            + "\n" + t("Examining only reads: it changes nothing.")
         )
 
     def _restore_view(self) -> None:
         if any(self.actions):
-            self._change_tab(TABS[self.tab])
+            self._open_tab(self.tab)
         else:
             self._show_welcome()
             self.progress.pack_forget()
 
-    def _change_tab(self, name: str) -> None:
-        # El botón muestra también el recuento: "Tus apps  0/79".
-        self.tab = next(i for i, tab in enumerate(TABS) if name.startswith(tab))
+    def _open_tab(self, index: int) -> None:
+        self.tab = index
         self.panel.pack_forget()
         self.proposal.pack(fill="both", expand=True, padx=10, pady=10)
         self._refresh()
@@ -537,7 +583,7 @@ class Window:
         self.list._parent_canvas.yview_moveto(0)
         pending = list(self.actions[self.tab])
         if not pending:
-            self._label(self.list, "No hay nada que proponer aquí.", color=SOFT).pack(pady=40)
+            self._label(self.list, t("There is nothing to suggest here."), color=SOFT).pack(pady=40)
             return
 
         def draw() -> None:
@@ -565,7 +611,9 @@ class Window:
             checkbox_width=22, checkbox_height=22, corner_radius=11, border_width=2, border_color=SOFT,
             fg_color=ACCENT, hover_color=ACCENT_HOVER, checkmark_color="#ffffff",
         ).pack(anchor="w", padx=6, pady=(10, 0))
-        text = f"Efecto: {action.impact}" + (f"\nUso: {action.note}" if action.note else "")
+        text = t("Effect: {effect}", effect=action.impact)
+        if action.note:
+            text += "\n" + t("Use: {use}", use=action.note)
         label = self._label(row, text, 12, color=SOFT, wraplength=max(self.width - 100, 200))
         label.pack(anchor="w", padx=(38, 6), pady=(0, 10))
         self.row_labels.append(label)
@@ -574,32 +622,32 @@ class Window:
     def _refresh(self) -> None:
         count = len(self.chosen)
         state = "disabled" if self.busy else "normal"
-        for control in (self.examine_button, self.undo_button, self.measuring, self.profile):
+        for control in (self.examine_button, self.undo_button, self.measuring, self.profile, self.language):
             control.configure(state=state)
         ready = bool(count) and not self.busy
         self.apply_button.configure(
             state="normal" if ready else "disabled", fg_color=ACCENT if ready else OFF,
-            text=f"Aplicar {count_text(count)}" if count else "Aplicar",
+            text=t("Apply {changes}", changes=count_text(count)) if count else t("Apply"),
         )
         self.examine_button.configure(fg_color=OFF if self.busy else ACCENT)
-        names = [f"{name}  {sum(a.selected for a in group)}/{len(group)}"
+        names = [f"{t(name)}  {sum(a.selected for a in group)}/{len(group)}"
                  for name, group in zip(TABS, self.actions, strict=True)]
         if self.tabs.cget("values") != names:
             self.tabs.configure(values=names)
         self.tabs.set(names[self.tab])
-        self.hint.configure(text="Marca lo que quieras cambiar. Tú confirmas al final.")
+        self.hint.configure(text=t("Select what you want to change. You confirm at the end."))
 
     def _show_findings(self, findings: list[Finding]) -> None:
         for child in self.findings.winfo_children():
             child.destroy()
-        self._label(self.findings, "Diagnóstico", 17, True).pack(anchor="w", padx=10, pady=(10, 4))
+        self._label(self.findings, t("Diagnosis"), 17, True).pack(anchor="w", padx=10, pady=(10, 4))
         if not findings:
-            text = "Aquí verás el estado del almacenamiento, la memoria, la batería y la seguridad."
+            text = t("Here you will see the state of storage, memory, battery, and security.")
             self._label(self.findings, text, color=SOFT, wraplength=205).pack(anchor="w", padx=10)
         for finding in findings:
             card = ctk.CTkFrame(self.findings, fg_color=BG, corner_radius=14)
             card.pack(fill="x", padx=4, pady=5)
-            level = f"●  {finding.level.capitalize()}"
+            level = f"●  {t(LEVEL_NAMES[finding.level])}"
             self._label(card, level, 11, True, LEVEL_COLORS[finding.level], height=18).pack(
                 anchor="w", padx=14, pady=(10, 0)
             )
@@ -628,14 +676,16 @@ class Window:
     def _close(self) -> None:
         if self.changing:
             self._ask(
-                "¿Cerrar de todos modos?", "Hay cambios a medias en el teléfono.", [], "Cerrar", self.root.destroy
+                t("Close anyway?"), t("The phone has unfinished changes."), [], t("Close"), self.root.destroy
             )
         else:
             self.root.destroy()
 
 
 def main() -> int:
-    ctk.set_appearance_mode(THEMES[load_theme()])
+    if not i18n.started():
+        i18n.start()
+    ctk.set_appearance_mode(load_theme())
     root = ctk.CTk()
     Window(root)
     root.mainloop()

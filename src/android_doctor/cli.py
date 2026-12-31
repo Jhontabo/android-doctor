@@ -5,10 +5,11 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import __version__, ui
+from . import __version__, i18n, ui
 from .adb import Adb, AdbError, DeviceLost, find_adb
 from .diagnosis import diagnose
 from .facts import Facts, collect
+from .i18n import t
 from .measure import Measurement, compare, measure
 from .plan import PROFILES, Action, app_actions, as_uninstall, tuning_actions
 from .session import FAILED, Session
@@ -21,7 +22,7 @@ def _connect(args: argparse.Namespace) -> Adb:
 
 
 def _examine(adb: Adb) -> Facts:
-    print("Examinando el teléfono. Solo leo, no cambio nada...")
+    print(t("Examining the phone. I only read, I don't change anything..."))
     facts = collect(adb)
     ui.show_diagnosis(facts, diagnose(facts))
     return facts
@@ -29,30 +30,31 @@ def _examine(adb: Adb) -> Facts:
 
 def cmd_diagnose(args: argparse.Namespace) -> int:
     _examine(_connect(args))
-    print("\nPara elegir qué mejorar: android-doctor optimizar")
+    print("\n" + t("To choose what to improve: android-doctor optimize"))
     return 0
 
 
 def _select(adb: Adb, facts: Facts, args: argparse.Namespace) -> list[Action]:
-    factory, installed = app_actions(facts, args.perfil)
-    tuning = tuning_actions(adb, facts, args.perfil)
-    ui.choose("Apps de fábrica que se pueden desactivar", factory)
-    verb = "desinstalar" if args.desinstalar else "desactivar"
-    if args.desinstalar:
+    factory, installed = app_actions(facts, args.profile)
+    tuning = tuning_actions(adb, facts, args.profile)
+    ui.choose(t("Preinstalled apps you can disable"), factory)
+    title = t("Apps you installed and can disable (none is preselected)")
+    if args.uninstall:
+        title = t("Apps you installed and can uninstall (none is preselected)")
         installed = [as_uninstall(a) for a in installed]
-    ui.choose(f"Apps instaladas que puedes {verb} (ninguna viene marcada)", installed)
-    ui.choose("Ajustes", tuning)
+    ui.choose(title, installed)
+    ui.choose(t("Settings"), tuning)
     return [a for a in factory + installed + tuning if a.selected]
 
 
 def _print_comparison(before: Measurement, after: Measurement) -> bool:
     """Muestra la comparación. Devuelve True si algo empeoró."""
-    ui.heading("Antes y después")
+    ui.heading(t("Before and after"))
     rows = compare(before, after)
     for row in rows:
         ui.compare_row(row.name[:33], row.before, row.after, row.verdict)
-    print("\n'igual' significa que la diferencia puede ser variación normal.")
-    return any(row.verdict == "peor" for row in rows)
+    print("\n" + t("'same' means the difference may be normal variation."))
+    return any(row.verdict == "worse" for row in rows)
 
 
 def cmd_optimize(args: argparse.Namespace) -> int:
@@ -60,88 +62,90 @@ def cmd_optimize(args: argparse.Namespace) -> int:
     facts = _examine(adb)
     actions = _select(adb, facts, args)
     if not actions:
-        print("\nNo elegiste ningún cambio. El teléfono queda igual.")
+        print("\n" + t("You did not choose any change. The phone stays the same."))
         return 0
 
-    ui.heading("Esto es lo que voy a hacer")
+    ui.heading(t("This is what I am going to do"))
     for action in actions:
-        print(f"  - {action.summary}{'' if action.undo else '  [no se puede deshacer]'}")
+        print(f"  - {action.summary}" + ("" if action.undo else f"  [{t('cannot be undone')}]"))
 
-    if args.solo_guion:
+    if args.script_only:
         session = Session.create(adb.serial or "", facts.model, actions)
-        print(f"\nGuiones creados en {session.folder}. No cambié nada en el teléfono.")
+        print("\n" + t("Scripts created in {folder}. I did not change anything on the phone.", folder=session.folder))
         return 0
     if any(a.kind == "uninstall" for a in actions) and not ui.confirm(
-        "\nVas a desinstalar apps y se perderán sus datos para siempre.", "BORRAR"
+        "\n" + t("You are about to uninstall apps. Their data will be lost forever."), t("DELETE")
     ):
-        print("Cancelado. El teléfono queda igual.")
+        print(t("Cancelled. The phone stays the same."))
         return 1
-    if not ui.confirm("\n¿Aplico estos cambios?"):
-        print("Cancelado. El teléfono queda igual.")
+    if not ui.confirm("\n" + t("Apply these changes?")):
+        print(t("Cancelled. The phone stays the same."))
         return 1
 
     before = None
-    if args.medir:
-        print("\nMidiendo antes. No toques el teléfono; abriré algunas apps...")
+    if args.measure:
+        print("\n" + t("Measuring before.") + " " + t("Don't touch the phone: I will open and close some apps."))
         before = measure(adb, facts.enabled)
 
     session = Session.create(adb.serial or "", facts.model, actions)
-    ui.heading("Aplicando")
+    ui.heading(t("Applying"))
     try:
         session.apply(adb, ui.show_result)
     except DeviceLost as exc:
-        print(f"\n{exc}\nLo aplicado hasta ahora se puede revertir con: android-doctor deshacer")
+        print(f"\n{exc}\n" + t("You can revert what was applied so far with: android-doctor undo"))
         return 2
     failed = sum(a.status == FAILED for a in actions)
-    print(f"\n{len(actions) - failed} cambios aplicados" + (f", {failed} no se pudieron." if failed else "."))
+    print("\n" + t("Changes applied: {done}. Failed: {failed}.", done=len(actions) - failed, failed=failed))
 
     if before:
-        print("\nMidiendo después. No toques el teléfono...")
+        print("\n" + t("Measuring after.") + " " + t("Don't touch the phone: I will open and close some apps."))
         after = measure(adb, facts.enabled - {a.package for a in actions if a.kind != "restrict"})
         if _print_comparison(before, after) and session.undoable:
-            if ui.confirm("\nAlgo empeoró. ¿Deshago los cambios?"):
+            if ui.confirm("\n" + t("Something got worse. Undo the changes?")):
                 session.undo(adb, ui.show_result)
                 return 0
-    print(f"\nPara volver atrás: android-doctor deshacer {session.folder.name}")
-    print("Reinicia el teléfono para que empiece limpio.")
+    print("\n" + t("To go back: android-doctor undo {session}", session=session.folder.name))
+    print(t("Restart the phone so it starts clean."))
     return 2 if failed else 0
 
 
 def cmd_undo(args: argparse.Namespace) -> int:
     folders = Session.all()
-    if args.sesion:
-        folders = [f for f in folders if f.name == args.sesion]
+    if args.session:
+        folders = [f for f in folders if f.name == args.session]
         if not folders:
-            raise AdbError(f"No existe la sesión '{args.sesion}'. Mira la lista con: android-doctor historial")
+            raise AdbError(
+                t("There is no session '{name}'. See the list with: android-doctor history", name=args.session)
+            )
     adb = _connect(args)
     for folder in folders:
         session = Session.load(folder)
         if session.serial == adb.serial and session.undoable:
             break
     else:
-        print("No hay cambios por deshacer en este teléfono.")
+        print(t("There are no changes to undo on this phone."))
         return 0
-    ui.heading(f"Deshacer la sesión {session.folder.name}")
+    ui.heading(t("Undo session {name}", name=session.folder.name))
     for action in session.undoable:
         print(f"  - {action.summary}")
-    if not ui.confirm("\n¿Lo deshago?"):
-        print("Cancelado.")
+    if not ui.confirm("\n" + t("Undo it?")):
+        print(t("Cancelled."))
         return 1
     session.undo(adb, ui.show_result)
     if session.undoable:
-        print("\nAlgunos cambios no se pudieron deshacer. Puedes volver a intentarlo.")
+        print("\n" + t("Some changes could not be undone. You can try again."))
         return 2
-    print("\nListo. Lo desinstalado y la caché borrada no se recuperan.")
+    print("\n" + t("Done. Uninstalled apps and cleared caches do not come back."))
     return 0
 
 
 def cmd_history(_: argparse.Namespace) -> int:
     folders = Session.all()
     if not folders:
-        print("Todavía no hay sesiones.")
+        print(t("There are no sessions yet."))
     for folder in folders:
         session = Session.load(folder)
-        print(f"{folder.name}  {session.model}  {len(session.undoable)} cambios por deshacer")
+        print(f"{folder.name}  {session.model}  " + t("changes to undo: {count}", count=len(session.undoable)))
     return 0
 
 
@@ -149,56 +153,76 @@ def cmd_window(_: argparse.Namespace) -> int:
     try:
         from .gui import main as open_window
     except ImportError as exc:
-        raise AdbError(f"Falta {exc.name} para la ventana. Instálalo con: pip install customtkinter") from exc
+        raise AdbError(t("The window needs {name}. Install it with: pip install customtkinter", name=exc.name)) from exc
 
     return open_window()
 
 
+# Los nombres en español siguen funcionando.
+SPANISH_PROFILES = {"equilibrado": "balanced", "ligero": "lean", "mayor": "senior"}
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="android-doctor", description="Diagnostica y aligera un teléfono Android, sin root."
+        prog="android-doctor", description=t("Diagnose and lighten an Android phone, without root.")
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument("--lang", choices=i18n.available(), help=t("language of the messages"))
     device = argparse.ArgumentParser(add_help=False)
-    device.add_argument("--serial", help="número de serie, si hay varios teléfonos conectados")
-    commands = parser.add_subparsers(dest="command", required=True, metavar="comando")
+    device.add_argument("--serial", help=t("serial number, if several phones are connected"))
+    commands = parser.add_subparsers(dest="command", required=True, metavar=t("command"))
 
-    command = commands.add_parser("diagnosticar", parents=[device], help="examina el teléfono sin cambiar nada")
+    command = commands.add_parser(
+        "diagnose", aliases=["diagnosticar"], parents=[device],
+        help=t("examines the phone without changing anything"),
+    )
     command.set_defaults(run=cmd_diagnose)
 
-    command = commands.add_parser("optimizar", parents=[device], help="eliges qué quitar y lo aplica")
-    command.add_argument(
-        "--perfil", choices=PROFILES, default="equilibrado",
-        help="; ".join(f"{k}: {v}" for k, v in PROFILES.items()).replace("%", "%%"),
+    command = commands.add_parser(
+        "optimize", aliases=["optimizar"], parents=[device],
+        help=t("lets you choose what to remove, and applies it"),
     )
-    command.add_argument("--medir", action="store_true", help="compara el rendimiento antes y después")
-    command.add_argument("--solo-guion", action="store_true", help="prepara los guiones sin ejecutarlos")
     command.add_argument(
-        "--desinstalar", action="store_true",
-        help="desinstala tus apps en vez de desactivarlas (borra sus datos)",
+        "--profile", "--perfil", choices=PROFILES, default="balanced",
+        type=lambda name: SPANISH_PROFILES.get(name, name),
+        help="; ".join(f"{name}: {t(text)}" for name, text in PROFILES.items()).replace("%", "%%"),
+    )
+    command.add_argument(
+        "--measure", "--medir", action="store_true", help=t("compares performance before and after")
+    )
+    command.add_argument(
+        "--script-only", "--solo-guion", action="store_true", help=t("prepares the scripts without running them")
+    )
+    command.add_argument(
+        "--uninstall", "--desinstalar", action="store_true",
+        help=t("uninstalls your apps instead of disabling them (deletes their data)"),
     )
     command.set_defaults(run=cmd_optimize)
 
-    command = commands.add_parser("deshacer", parents=[device], help="revierte una sesión")
-    command.add_argument("sesion", nargs="?", help="por defecto, la última de este teléfono")
+    command = commands.add_parser("undo", aliases=["deshacer"], parents=[device], help=t("reverts a session"))
+    command.add_argument("session", nargs="?", help=t("the last one of this phone, by default"))
     command.set_defaults(run=cmd_undo)
 
-    command = commands.add_parser("historial", help="lista las sesiones guardadas")
+    command = commands.add_parser("history", aliases=["historial"], help=t("lists the saved sessions"))
     command.set_defaults(run=cmd_history)
 
-    command = commands.add_parser("ventana", help="abre la interfaz gráfica")
+    command = commands.add_parser("window", aliases=["ventana"], help=t("opens the window"))
     command.set_defaults(run=cmd_window)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     ui.setup()
+    # El idioma se elige antes, para que la ayuda ya salga traducida.
+    early = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    early.add_argument("--lang")
+    i18n.start(early.parse_known_args(argv)[0].lang)
     args = build_parser().parse_args(argv)
     try:
         return args.run(args)
     except AdbError as exc:
-        print(f"\nError: {exc}", file=sys.stderr)
+        print(t("Error: {error}", error=exc), file=sys.stderr)
         return 2
     except (KeyboardInterrupt, EOFError):
-        print("\nInterrumpido. Si ya había cambios, reviértelos con: android-doctor deshacer", file=sys.stderr)
+        print("\n" + t("Interrupted. If there were changes, revert them with: android-doctor undo"), file=sys.stderr)
         return 130

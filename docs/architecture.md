@@ -1,0 +1,31 @@
+# Architecture
+
+[Español](es/arquitectura.md)
+
+The engine and the command line are plain Python with no dependencies. The window uses [CustomTkinter](https://customtkinter.tomschimansky.com/). Each module has one job:
+
+| Module | Job |
+|---|---|
+| `adb.py` | Talks to the phone and retries if the cable drops |
+| `parsers.py` | Interprets Android's output. Pure functions |
+| `facts.py` | Collects the phone's state. Read-only |
+| `diagnosis.py` | Turns data into findings |
+| `catalog.py` | Known apps, and what is never touched |
+| `plan.py` | Decides what to suggest. Runs nothing |
+| `session.py` | Saves, applies, and undoes |
+| `measure.py` | Measures and decides whether something improved |
+| `i18n.py`, `settings.py` | Languages and preferences |
+| `gui.py` | Window. Talks to the phone in another thread |
+| `ui.py`, `cli.py` | Terminal and commands |
+
+## Decisions
+
+- **Commands must be safe to repeat**, because they are retried after a disconnection.
+- **Only the main user is touched (`--user 0`).** Work profiles and dual apps are left alone.
+- **Missing data is `None`**, never a guess. Formats change between brands.
+- **Launch times use the median** of several cold starts, without the first one. Differences under 15% count as noise.
+- **The window never freezes.** The phone is read in another thread that only communicates through a queue. Automatic garbage collection is paused meanwhile, because freeing widgets from that thread would block it. Long lists are drawn in batches.
+- **Stored data does not depend on the language.** File names and states inside a session never change, even if some are in Spanish.
+- **Tests use a simulated phone** (`tests/conftest.py`) and block any real program.
+
+Code comments are still mostly in Spanish. Translating them is a good first contribution.

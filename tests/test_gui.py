@@ -6,7 +6,7 @@ import pytest
 tk = pytest.importorskip("tkinter")
 ctk = pytest.importorskip("customtkinter")
 
-from android_doctor import gui  # noqa: E402
+from android_doctor import gui, settings  # noqa: E402
 from android_doctor.adb import AdbError  # noqa: E402
 
 
@@ -107,12 +107,31 @@ def test_cambiar_de_perfil_rehace_la_propuesta(window):
 
 
 def test_recuerda_el_tema(window):
-    assert gui.load_theme() == "Automático"
-    window._change_theme("Oscuro")
+    assert gui.load_theme() == "system"
+    window._change_theme("dark")
     assert ctk.get_appearance_mode() == "Dark"
-    assert gui.load_theme() == "Oscuro"
-    (gui.home() / "ajustes.json").write_text("roto", encoding="utf-8")
-    assert gui.load_theme() == "Automático"
+    assert gui.load_theme() == "dark"
+    settings.save("theme", "x")
+    settings.save("tema", "Oscuro")
+    assert gui.load_theme() == "system"
+    (settings.home() / "ajustes.json").write_text('{"tema": "Oscuro"}', encoding="utf-8")
+    assert gui.load_theme() == "dark"  # preferencia guardada por la primera versión
+    (settings.home() / "ajustes.json").write_text("roto", encoding="utf-8")
+    assert gui.load_theme() == "system"
+
+
+def test_cambiar_de_idioma_conserva_lo_marcado(window):
+    window.examine()
+    wait(window)
+    window.actions[0][0].selected = False
+    marked = [a.apply for a in window.chosen]
+    window._change_language("en")
+    wait(window)
+    assert window.examine_button.cget("text") == "Examine phone"
+    assert "Motorola help" in [a.title for a in window.actions[0]]
+    assert [a.apply for a in window.chosen] == marked
+    assert window.apply_button.cget("text") == f"Apply {len(marked)} changes"
+    assert settings.load("language") == "en"
 
 
 def test_liberar_controles_viejos_no_frena_el_trabajo(window, phone):

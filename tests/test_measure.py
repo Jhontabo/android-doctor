@@ -11,7 +11,7 @@ def test_mide_arranques_y_memoria(phone):
 
 @pytest.mark.parametrize(
     ("before", "after", "lower", "expected"),
-    [(1223, 1597, True, "peor"), (682, 652, True, "igual"), (713, 966, False, "mejor"), (0, 5, True, "igual")],
+    [(1223, 1597, True, "worse"), (682, 652, True, "same"), (713, 966, False, "better"), (0, 5, True, "same")],
 )
 def test_veredicto(before, after, lower, expected):
     assert verdict(before, after, lower) == expected

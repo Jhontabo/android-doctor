@@ -4,11 +4,11 @@
 
 Diagnose a slow Android phone, choose what to turn off, apply it, and **undo it** if you change your mind. No root required.
 
-![Suggested changes in dark mode](docs/capturas/propuesta-oscuro.png)
+![Suggested changes in dark mode](docs/screenshots/en/dark.png)
 
 > **Experimental (0.1).** Check [which phones it has been tested on](#tested-phones) and back up your photos before using it.
->
-> The app itself is currently in Spanish only. This guide gives the English meaning of each button and command.
+
+Available in **English and Spanish**. [Add your language](docs/translating.md) with a single file.
 
 ## Contents
 
@@ -19,6 +19,7 @@ Diagnose a slow Android phone, choose what to turn off, apply it, and **undo it*
 - [Using the window](#using-the-window)
 - [Using the command line](#using-the-command-line)
 - [Profiles](#profiles)
+- [Languages](#languages)
 - [Safety](#safety)
 - [Troubleshooting](#troubleshooting)
 - [Tested phones](#tested-phones)
@@ -38,11 +39,11 @@ Taken with a simulated phone.
 
 | Light mode | Confirmation |
 |---|---|
-| ![Suggested changes in light mode](docs/capturas/propuesta-claro.png) | ![Confirmation before applying](docs/capturas/confirmar.png) |
+| ![Suggested changes in light mode](docs/screenshots/en/light.png) | ![Confirmation before applying](docs/screenshots/en/confirm.png) |
 
 | Step-by-step progress | Final screen |
 |---|---|
-| ![Progress with percentage](docs/capturas/progreso.png) | ![Completion message](docs/capturas/listo.png) |
+| ![Progress with percentage](docs/screenshots/en/progress.png) | ![Completion message](docs/screenshots/en/done.png) |
 
 ## Installation
 
@@ -62,7 +63,7 @@ People who use the `.exe` do not need Python, but they do need `adb`.
 
 ```sh
 pip install ".[ventana]" pyinstaller
-pyinstaller --onefile --windowed --name AndroidDoctor --collect-data android_doctor --collect-data customtkinter packaging/ventana.py
+pyinstaller --onefile --windowed --name AndroidDoctor --collect-data android_doctor --collect-data customtkinter packaging/window.py
 ```
 
 The result is `dist/AndroidDoctor.exe`. It is not signed, so Windows may show a warning the first time.
@@ -78,34 +79,34 @@ Turn USB debugging off when you finish.
 ## Using the window
 
 ```sh
-android-doctor ventana
+android-doctor window
 ```
 
-1. Click **Examinar teléfono** (Examine phone). This only reads.
-2. Review the tabs: **Apps de fábrica** (preinstalled apps), **Tus apps** (your apps), and **Ajustes** (settings). Some options are already selected.
-3. Click **Aplicar** (Apply), review the list, and confirm.
-4. Wait for the **Listo** (Done) screen before unplugging the cable.
+1. Click **Examine phone**. This only reads.
+2. Review the tabs: **Preinstalled**, **Your apps**, and **Settings**. Some options are already selected.
+3. Click **Apply**, review the list, and confirm.
+4. Wait for the **Done** screen before unplugging the cable.
 
-**Deshacer** (Undo) reverts the last session on that phone. At the top you can choose the automatic, light, or dark theme.
+**Undo** reverts the last session on that phone. At the top you can choose the language and the automatic, light, or dark theme.
 
 ## Using the command line
 
 | Command | What it does |
 |---|---|
-| `android-doctor diagnosticar` | Examines the phone without changing anything |
-| `android-doctor optimizar` | Lets you choose, confirm, and apply changes |
-| `android-doctor deshacer [session]` | Reverts the last session, or the one you name |
-| `android-doctor historial` | Lists saved sessions |
-| `android-doctor ventana` | Opens the window |
+| `android-doctor diagnose` | Examines the phone without changing anything |
+| `android-doctor optimize` | Lets you choose, confirm, and apply changes |
+| `android-doctor undo [session]` | Reverts the last session, or the one you name |
+| `android-doctor history` | Lists saved sessions |
+| `android-doctor window` | Opens the window |
 
-Options for `optimizar`:
+Options for `optimize`:
 
 | Option | Effect |
 |---|---|
-| `--perfil` | `equilibrado`, `ligero`, or `mayor` (see [Profiles](#profiles)) |
-| `--medir` | Compares performance before and after |
-| `--solo-guion` | Creates the scripts without running them |
-| `--desinstalar` | Uninstalls your apps instead of disabling them. **This deletes their data** |
+| `--profile` | `balanced`, `lean`, or `senior` (see [Profiles](#profiles)) |
+| `--measure` | Compares performance before and after |
+| `--script-only` | Creates the scripts without running them |
+| `--uninstall` | Uninstalls your apps instead of disabling them. **This deletes their data** |
 
 If several phones are connected, add `--serial`. If the command is not found, use `python -m android_doctor`.
 
@@ -113,9 +114,19 @@ If several phones are connected, add `--serial`. If the command is not found, us
 
 | Profile | What it does |
 |---|---|
-| **Equilibrado** (balanced) | Removes what almost nobody uses |
-| **Ligero** (light) | Also selects optional apps you have not opened in a while |
-| **Mayor** (older adults) | Same as balanced, with larger text and icons |
+| **Balanced** | Removes what almost nobody uses |
+| **Lean** | Also selects optional apps you have not opened in a while |
+| **Senior** | For older adults: same as balanced, with larger text and icons |
+
+## Languages
+
+The program uses your system language if it is available, and English otherwise. Change it from the menu at the top of the window, or with `--lang` in the terminal:
+
+```sh
+android-doctor --lang es diagnose
+```
+
+Want another language? You do not need to program: copy one file, translate it, and open a pull request. See [docs/translating.md](docs/translating.md).
 
 ## Safety
 
@@ -126,15 +137,15 @@ If several phones are connected, add `--serial`. If the command is not found, us
 - It does not connect to the internet or send any data.
 - Sessions are stored in `~/.android-doctor`, with scripts that undo the changes without this tool. They include the phone's serial number, so do not publish them.
 
-More details in [docs/seguridad.md](docs/seguridad.md) (Spanish).
+More details in [docs/safety.md](docs/safety.md).
 
 ## Troubleshooting
 
 **The phone is not found.** Unlock it and accept the debugging prompt. If debugging was already on, turn it off and on again, and try another cable or port. If that does not help, run `adb kill-server`.
 
-**The cable was disconnected halfway through.** Reconnect it and click **Deshacer**. The change that was in progress is reverted too.
+**The cable was disconnected halfway through.** Reconnect it and click **Undo**. The change that was in progress is reverted too.
 
-**An app disappeared and I want it back.** Use **Deshacer**, or run `adb shell pm enable --user 0 package.name`.
+**An app disappeared and I want it back.** Use **Undo**, or run `adb shell pm enable --user 0 package.name`.
 
 **Some apps show up as a code such as `com.company.app`.** Android does not provide the visible name through `adb`. Only the most common ones are translated.
 
@@ -157,14 +168,15 @@ pytest
 ruff check .
 ```
 
-Issues and pull requests are welcome in English or Spanish. These documents are in Spanish for now:
+Issues and pull requests are welcome in English or Spanish.
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute and add apps
-- [docs/arquitectura.md](docs/arquitectura.md): how the code is organized
-- [docs/catalogo.md](docs/catalogo.md): how the app catalog works
+- [docs/translating.md](docs/translating.md): how to add a language
+- [docs/architecture.md](docs/architecture.md): how the code is organized
+- [docs/catalog.md](docs/catalog.md): how the app catalog works
 - [CHANGELOG.md](CHANGELOG.md): change history
 
-To regenerate the screenshots, run `python packaging/capturas.py` (Windows only, requires `pillow`).
+To regenerate the screenshots, run `python packaging/screenshots.py` (Windows only, requires `pillow`).
 
 ## Alternatives
 

@@ -13,6 +13,10 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from .i18n import t
+
+PLATFORM_TOOLS = "https://developer.android.com/tools/releases/platform-tools"
+
 
 class AdbError(RuntimeError):
     """Error de adb con un mensaje apto para mostrar al usuario."""
@@ -50,7 +54,7 @@ def find_adb() -> str:
     if explicit:
         if Path(explicit).is_file():
             return explicit
-        raise AdbError(f"ANDROID_DOCTOR_ADB apunta a un archivo que no existe: {explicit}")
+        raise AdbError(t("ANDROID_DOCTOR_ADB points to a file that does not exist: {path}", path=explicit))
     found = shutil.which("adb")
     if found:
         return found
@@ -64,8 +68,7 @@ def find_adb() -> str:
         if candidate.is_file():
             return str(candidate)
     raise AdbError(
-        "No encuentro adb. Instala las 'platform-tools' de Android: "
-        "https://developer.android.com/tools/releases/platform-tools"
+        t("I can't find adb. Install the Android platform-tools: {url}", url=PLATFORM_TOOLS)
     )
 
 
@@ -92,9 +95,9 @@ class Adb:
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         except subprocess.TimeoutExpired as exc:
-            raise AdbError(f"El teléfono no respondió en {timeout:g} segundos.") from exc
+            raise AdbError(t("The phone did not respond within {seconds} seconds.", seconds=f"{timeout:g}")) from exc
         except OSError as exc:
-            raise AdbError(f"No pude ejecutar adb: {exc}") from exc
+            raise AdbError(t("I could not run adb: {error}", error=exc)) from exc
 
     def devices(self) -> list[Device]:
         result = self._run(["devices"], timeout=20)
@@ -112,32 +115,36 @@ class Adb:
             devices = [d for d in devices if d.serial == self.serial]
         if not devices:
             raise AdbError(
-                "No hay ningún teléfono disponible.\n"
-                "  1. Conéctalo con un cable de datos y desbloquéalo.\n"
-                "  2. Activa 'Depuración por USB' en Opciones para desarrolladores.\n"
-                "  3. Si ya estaba activa, apágala y enciéndela, y reconecta el cable en otro puerto.\n"
-                "  4. Si sigue igual, ejecuta 'adb kill-server' y vuelve a intentarlo."
+                t(
+                    "No phone is available.\n"
+                    "  1. Connect it with a data cable and unlock it.\n"
+                    "  2. Turn on 'USB debugging' in Developer options.\n"
+                    "  3. If it was already on, turn it off and on again, and try another port.\n"
+                    "  4. If nothing changes, run 'adb kill-server' and try again."
+                )
             )
         ready = [d for d in devices if d.state == "device"]
         if not ready:
             if any(d.state == "unauthorized" for d in devices):
-                raise AdbError("Desbloquea el teléfono y acepta el aviso '¿Permitir depuración por USB?'.")
+                raise AdbError(t("Unlock the phone and accept the 'Allow USB debugging?' prompt."))
             raise AdbError(
-                f"El teléfono aparece como '{devices[0].state}'. Reconecta el cable o apaga y "
-                "enciende la depuración por USB."
+                t(
+                    "The phone shows up as '{state}'. Reconnect the cable, or turn USB debugging off and on.",
+                    state=devices[0].state,
+                )
             )
         if len(ready) > 1:
             serials = ", ".join(d.serial for d in ready)
-            raise AdbError(f"Hay varios teléfonos conectados. Elige uno con --serial: {serials}")
+            raise AdbError(t("Several phones are connected. Choose one with --serial: {serials}", serials=serials))
         self.serial = ready[0].serial
 
     def wait(self) -> None:
         try:
             result = self._run(["wait-for-device"], timeout=self.reconnect_timeout)
         except AdbError as exc:
-            raise DeviceLost("El teléfono se desconectó y no volvió. Revisa el cable.") from exc
+            raise DeviceLost(t("The phone was disconnected and did not come back. Check the cable.")) from exc
         if result.returncode != 0:
-            raise DeviceLost("El teléfono se desconectó y no volvió. Revisa el cable.")
+            raise DeviceLost(t("The phone was disconnected and did not come back. Check the cable."))
 
     def shell(self, command: str, timeout: float = 30, check: bool = False, retries: int = 2) -> str:
         """Ejecuta un comando en el teléfono y devuelve su salida estándar."""
@@ -145,11 +152,11 @@ class Adb:
             result = self._run(["shell", command], timeout=timeout)
             if result.returncode != 0 and is_disconnect(result.stderr):
                 if attempt == retries:
-                    raise DeviceLost("La conexión se corta una y otra vez. Prueba otro cable o puerto.")
+                    raise DeviceLost(t("The connection keeps dropping. Try another cable or port."))
                 self.wait()
                 continue
             if check and result.returncode != 0:
                 detail = (result.stderr or result.stdout).strip().splitlines()
-                raise AdbError(detail[-1] if detail else "El comando falló sin dar detalles.")
+                raise AdbError(detail[-1] if detail else t("The command failed without giving details."))
             return result.stdout.replace("\r\n", "\n")
         raise AssertionError("inalcanzable")

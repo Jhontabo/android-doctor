@@ -44,7 +44,7 @@ def test_solo_guion_no_cambia_nada(run, phone):
     before = phone.snapshot()
     assert run(["optimizar", "--solo-guion"], ["", "", ""]) == 0
     assert phone.snapshot() == before
-    assert (Session.all()[0] / "aplicar.ps1").is_file()
+    assert (Session.all()[0] / "apply.ps1").is_file()
 
 
 def test_desinstalar_exige_escribir_borrar(run, phone):

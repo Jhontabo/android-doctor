@@ -6,6 +6,7 @@ import subprocess
 
 import pytest
 
+from android_doctor import i18n
 from android_doctor.adb import DeviceLost
 
 SERIAL = "FAKE0001"
@@ -18,6 +19,8 @@ def isolated(monkeypatch, tmp_path):
 
     monkeypatch.setattr(subprocess, "run", forbidden)
     monkeypatch.setenv("ANDROID_DOCTOR_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ANDROID_DOCTOR_LANG", "es")
+    i18n.set_language("es")
 
 
 class FakePhone:

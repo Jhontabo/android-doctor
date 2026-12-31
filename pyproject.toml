@@ -5,16 +5,17 @@ build-backend = "hatchling.build"
 [project]
 name = "android-doctor"
 dynamic = ["version"]
-description = "Diagnostica y aligera teléfonos Android sin root, y permite deshacer los cambios"
+description = "Diagnose and lighten Android phones without root, and undo the changes"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "Colaboradores de Android Doctor" }]
-keywords = ["android", "adb", "debloat", "rendimiento", "xiaomi", "motorola"]
+keywords = ["android", "adb", "debloat", "performance", "xiaomi", "motorola"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
+    "Natural Language :: English",
     "Natural Language :: Spanish",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",

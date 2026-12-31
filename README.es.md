@@ -4,9 +4,11 @@
 
 Diagnostica un teléfono Android lento, te propone qué quitar, lo aplica y te deja **volver atrás**. Sin root.
 
-![Propuesta de cambios en modo oscuro](docs/capturas/propuesta-oscuro.png)
+![Propuesta de cambios en modo oscuro](docs/screenshots/es/dark.png)
 
 > **Versión experimental (0.1).** Mira [en qué teléfonos se ha probado](#teléfonos-probados) y haz copia de tus fotos antes de usarla.
+
+Disponible en **español e inglés**. [Añade tu idioma](docs/es/traducir.md) con un solo archivo.
 
 ## Contenido
 
@@ -17,6 +19,7 @@ Diagnostica un teléfono Android lento, te propone qué quitar, lo aplica y te d
 - [Usar la ventana](#usar-la-ventana)
 - [Usar la terminal](#usar-la-terminal)
 - [Perfiles](#perfiles)
+- [Idiomas](#idiomas)
 - [Seguridad](#seguridad)
 - [Problemas frecuentes](#problemas-frecuentes)
 - [Teléfonos probados](#teléfonos-probados)
@@ -36,11 +39,11 @@ Hechos con un teléfono simulado.
 
 | Modo claro | Confirmación |
 |---|---|
-| ![Propuesta en modo claro](docs/capturas/propuesta-claro.png) | ![Confirmación antes de aplicar](docs/capturas/confirmar.png) |
+| ![Propuesta en modo claro](docs/screenshots/es/light.png) | ![Confirmación antes de aplicar](docs/screenshots/es/confirm.png) |
 
 | Progreso paso a paso | Pantalla final |
 |---|---|
-| ![Progreso con porcentaje](docs/capturas/progreso.png) | ![Aviso de que terminó](docs/capturas/listo.png) |
+| ![Progreso con porcentaje](docs/screenshots/es/progress.png) | ![Aviso de que terminó](docs/screenshots/es/done.png) |
 
 ## Instalación
 
@@ -59,7 +62,7 @@ Quien lo use no necesita Python, pero sí `adb`.
 
 ```sh
 pip install ".[ventana]" pyinstaller
-pyinstaller --onefile --windowed --name AndroidDoctor --collect-data android_doctor --collect-data customtkinter packaging/ventana.py
+pyinstaller --onefile --windowed --name AndroidDoctor --collect-data android_doctor --collect-data customtkinter packaging/window.py
 ```
 
 Queda en `dist/AndroidDoctor.exe`. Como no está firmado, Windows puede mostrar un aviso la primera vez.
@@ -79,11 +82,11 @@ android-doctor ventana
 ```
 
 1. Pulsa **Examinar teléfono**. Solo lee.
-2. Revisa las pestañas **Apps de fábrica**, **Tus apps** y **Ajustes**. Algunas opciones ya vienen marcadas.
+2. Revisa las pestañas **De fábrica**, **Tus apps** y **Ajustes**. Algunas opciones ya vienen marcadas.
 3. Pulsa **Aplicar**, revisa la lista y confirma.
 4. Espera a la pantalla **Listo** antes de desconectar el cable.
 
-**Deshacer** revierte la última sesión de ese teléfono. Arriba eliges el tema claro, oscuro o automático.
+**Deshacer** revierte la última sesión de ese teléfono. Arriba eliges el idioma y el tema claro, oscuro o automático.
 
 ## Usar la terminal
 
@@ -94,6 +97,8 @@ android-doctor ventana
 | `android-doctor deshacer [sesión]` | Revierte la última sesión, o la que indiques |
 | `android-doctor historial` | Lista las sesiones guardadas |
 | `android-doctor ventana` | Abre la interfaz gráfica |
+
+Los comandos también existen en inglés: `diagnose`, `optimize`, `undo`, `history` y `window`.
 
 Opciones de `optimizar`:
 
@@ -114,6 +119,16 @@ Con varios teléfonos conectados, añade `--serial`. Si el comando no aparece, u
 | **Ligero** | Además marca lo opcional que lleva tiempo sin abrirse |
 | **Mayor** | Como equilibrado, con letra e iconos más grandes |
 
+## Idiomas
+
+El programa usa el idioma de tu sistema si está disponible y, si no, inglés. Cámbialo en el menú de arriba de la ventana, o con `--lang` en la terminal:
+
+```sh
+android-doctor --lang es diagnosticar
+```
+
+¿Quieres otro idioma? No hace falta programar: copias un archivo, lo traduces y abres un pull request. Mira [docs/es/traducir.md](docs/es/traducir.md).
+
 ## Seguridad
 
 - **Desactiva en vez de desinstalar.** Los datos de la app se conservan.
@@ -123,7 +138,7 @@ Con varios teléfonos conectados, añade `--serial`. Si el comando no aparece, u
 - No se conecta a internet ni envía datos.
 - Las sesiones quedan en `~/.android-doctor`, con guiones para deshacer sin la herramienta. Incluyen el número de serie: no las publiques.
 
-Más detalles en [docs/seguridad.md](docs/seguridad.md).
+Más detalles en [docs/es/seguridad.md](docs/es/seguridad.md).
 
 ## Problemas frecuentes
 
@@ -154,12 +169,13 @@ pytest
 ruff check .
 ```
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): cómo colaborar y añadir apps
-- [docs/arquitectura.md](docs/arquitectura.md): cómo está organizado
-- [docs/catalogo.md](docs/catalogo.md): cómo funciona el catálogo
-- [CHANGELOG.md](CHANGELOG.md): historial de cambios
+- [docs/es/colaborar.md](docs/es/colaborar.md): cómo colaborar y añadir apps
+- [docs/es/traducir.md](docs/es/traducir.md): cómo añadir un idioma
+- [docs/es/arquitectura.md](docs/es/arquitectura.md): cómo está organizado
+- [docs/es/catalogo.md](docs/es/catalogo.md): cómo funciona el catálogo
+- [CHANGELOG.md](CHANGELOG.md): historial de cambios, en inglés
 
-Los pantallazos se regeneran con `python packaging/capturas.py` (Windows, requiere `pillow`).
+Los pantallazos se regeneran con `python packaging/screenshots.py` (Windows, requiere `pillow`).
 
 ## Alternativas
 

@@ -9,12 +9,14 @@ from datetime import date
 from . import catalog, parsers
 from .adb import Adb
 from .facts import Facts
+from .i18n import N_, t
 
 PROFILES = {
-    "equilibrado": "Quita lo que casi nadie usa.",
-    "ligero": "Además marca lo opcional que lleva tiempo sin abrirse.",
-    "mayor": "Como equilibrado, con letra e iconos más grandes.",
+    "balanced": N_("Removes what almost nobody uses."),
+    "lean": N_("Also selects optional apps you have not opened in a while."),
+    "senior": N_("Like balanced, with larger text and icons."),
 }
+PROFILE_NAMES = {"balanced": N_("Balanced"), "lean": N_("Lean"), "senior": N_("Senior")}
 RECENT_DAYS = 30
 
 
@@ -32,8 +34,11 @@ class Action:
 
     @property
     def summary(self) -> str:
-        verbs = {"disable": "Desactivar ", "uninstall": "Desinstalar "}
-        return verbs.get(self.kind, "") + self.title
+        if self.kind == "disable":
+            return t("Disable {app}", app=self.title)
+        if self.kind == "uninstall":
+            return t("Uninstall {app}", app=self.title)
+        return self.title
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -52,18 +57,18 @@ def days_since(facts: Facts, package: str) -> int | None:
 
 def usage_note(facts: Facts, package: str) -> str:
     if not any(u.launches for u in facts.usage.values()):
-        return "sin datos de uso"
+        return t("no usage data")
     days = days_since(facts, package)
     if days is None:
-        return "sin aperturas registradas"
+        return t("no recorded use")
     if days <= 0:
-        return "usada hoy"
-    return "usada ayer" if days == 1 else f"última vez hace {days} días"
+        return t("used today")
+    return t("used yesterday") if days == 1 else t("last used {days} days ago", days=days)
 
 
 def disable(package: str, title: str, impact: str) -> Action:
     if not catalog.PACKAGE_NAME.fullmatch(package):
-        raise ValueError(f"Nombre de paquete no válido: {package!r}")
+        raise ValueError(t("Invalid package name: {name}", name=repr(package)))
     name = shlex.quote(package)
     return Action(
         "disable", title, impact,
@@ -76,7 +81,7 @@ def disable(package: str, title: str, impact: str) -> Action:
 def as_uninstall(action: Action) -> Action:
     """Versión sin vuelta atrás de desactivar una app instalada por la persona."""
     return Action(
-        "uninstall", action.title, "Se borran la app y sus datos. No se puede deshacer.",
+        "uninstall", action.title, t("Deletes the app and its data. This can't be undone."),
         apply=f"pm uninstall --user 0 {shlex.quote(action.package or '')}",
         undo=None, package=action.package, note=action.note, selected=action.selected,
     )
@@ -100,26 +105,28 @@ def app_actions(facts: Facts, profile: str) -> tuple[list[Action], list[Action]]
         known.add(entry.id)
         if not touchable(facts, entry.id):
             continue
-        action = disable(entry.id, entry.name, entry.impact)
+        action = disable(entry.id, t(entry.name), t(entry.impact))
         action.note = usage_note(facts, entry.id)
         days = days_since(facts, entry.id)
         recent = days is not None and days <= RECENT_DAYS
         wanted = entry.level == "recommended" or (
-            entry.level == "optional" and profile == "ligero" and has_usage
+            entry.level == "optional" and profile == "lean" and has_usage
         )
         action.selected = wanted and entry.tested and not recent
         if not entry.tested:
-            action.note += "; sin probar por el proyecto"
+            action.note += "; " + t("not tested by this project")
         factory.append(action)
 
     installed = []
     for package in facts.third_party - known:
         if not touchable(facts, package):
             continue
-        action = disable(package, catalog.display_name(package), "La app desaparece del menú, pero conserva sus datos.")
+        action = disable(
+            package, catalog.display_name(package), t("The app disappears from the menu but keeps its data.")
+        )
         action.note = usage_note(facts, package)
         if catalog.handles_money(package):
-            action.note += "; MANEJA DINERO"
+            action.note += "; " + t("HANDLES MONEY")
         installed.append(action)
     installed.sort(key=lambda a: (-(days_since(facts, a.package or "") or 10**6), a.title))
     return factory, installed
@@ -138,11 +145,11 @@ def _setting(adb: Adb, namespace: str, key: str, value: str, title: str, impact:
 
 def tuning_actions(adb: Adb, facts: Facts, profile: str) -> list[Action]:
     actions: list[Action | None] = [
-        _setting(adb, "global", key, "0.5", f"Animaciones más rápidas ({label})", "Ninguno.")
-        for key, label in (
-            ("window_animation_scale", "ventanas"),
-            ("transition_animation_scale", "transiciones"),
-            ("animator_duration_scale", "efectos"),
+        _setting(adb, "global", key, "0.5", t(title), t("None."))
+        for key, title in (
+            ("window_animation_scale", N_("Faster animations (windows)")),
+            ("transition_animation_scale", N_("Faster animations (transitions)")),
+            ("animator_duration_scale", N_("Faster animations (effects)")),
         )
     ]
     for package, name in (
@@ -156,23 +163,23 @@ def tuning_actions(adb: Adb, facts: Facts, profile: str) -> list[Action]:
         mode = parsers.appop_mode(adb.shell(f"cmd appops get {package} RUN_ANY_IN_BACKGROUND"))
         if mode != "ignore":
             actions.append(Action(
-                "restrict", f"Limitar {name} en segundo plano", "Sus avisos pueden llegar tarde.",
+                "restrict", t("Limit {app} in the background", app=name), t("Its notifications may arrive late."),
                 f"cmd appops set {package} RUN_ANY_IN_BACKGROUND ignore",
                 f"cmd appops set {package} RUN_ANY_IN_BACKGROUND {mode}",
                 package=package, selected=True,
             ))
-    if profile == "mayor":
-        actions.append(_setting(adb, "system", "font_scale", "1.15", "Letra 15 % más grande", "Ninguno."))
+    if profile == "senior":
+        actions.append(_setting(adb, "system", "font_scale", "1.15", t("15% larger text"), t("None.")))
         sizes = parsers.density(adb.shell("wm density"))
         if sizes and sizes[1] is None:
             larger = round(sizes[0] * 1.07)
             actions.append(Action(
-                "density", "Iconos y botones 7 % más grandes", "Cabe un poco menos en pantalla.",
+                "density", t("7% larger icons and buttons"), t("Slightly less fits on the screen."),
                 f"wm density {larger}", "wm density reset", selected=True,
             ))
     actions.append(Action(
-        "cache", "Vaciar la caché de las apps",
-        "No borra datos ni sesiones. Las apps la vuelven a crear con el uso.",
+        "cache", t("Clear app caches"),
+        t("Does not delete data or sign you out. Apps rebuild it as you use them."),
         "pm trim-caches 64G", None, selected=(facts.storage_percent or 0) >= 70,
     ))
     return [a for a in actions if a]
