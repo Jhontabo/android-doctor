@@ -1,152 +1,155 @@
 # Android Doctor
 
-Diagnostica un teléfono Android lento, te propone qué quitar, lo aplica y te deja **volver atrás**. Sin root.
+**English** · [Español](README.es.md)
 
-![Propuesta de cambios en modo oscuro](docs/capturas/propuesta-oscuro.png)
+Diagnose a slow Android phone, choose what to turn off, apply it, and **undo it** if you change your mind. No root required.
 
-> **Versión experimental (0.1).** Mira [en qué teléfonos se ha probado](#teléfonos-probados) y haz copia de tus fotos antes de usarla.
+![Suggested changes in dark mode](docs/capturas/propuesta-oscuro.png)
 
-*English: a no-root, ADB-based tool with a desktop window and a CLI. It diagnoses slow Android phones, suggests what to disable, and can undo it. The interface is in Spanish.*
+> **Experimental (0.1).** Check [which phones it has been tested on](#tested-phones) and back up your photos before using it.
+>
+> The app itself is currently in Spanish only. This guide gives the English meaning of each button and command.
 
-## Contenido
+## Contents
 
-- [Qué hace](#qué-hace)
-- [Pantallazos](#pantallazos)
-- [Instalación](#instalación)
-- [Preparar el teléfono](#preparar-el-teléfono)
-- [Usar la ventana](#usar-la-ventana)
-- [Usar la terminal](#usar-la-terminal)
-- [Perfiles](#perfiles)
-- [Seguridad](#seguridad)
-- [Problemas frecuentes](#problemas-frecuentes)
-- [Teléfonos probados](#teléfonos-probados)
-- [Desarrollo](#desarrollo)
+- [What it does](#what-it-does)
+- [Screenshots](#screenshots)
+- [Installation](#installation)
+- [Preparing the phone](#preparing-the-phone)
+- [Using the window](#using-the-window)
+- [Using the command line](#using-the-command-line)
+- [Profiles](#profiles)
+- [Safety](#safety)
+- [Troubleshooting](#troubleshooting)
+- [Tested phones](#tested-phones)
+- [Development](#development)
 
-## Qué hace
+## What it does
 
-1. **Diagnostica:** almacenamiento, RAM, batería, parches de seguridad y qué ocupa la memoria.
-2. **Propone:** apps de fábrica prescindibles, apps que casi no usas y ajustes. Explica el efecto de cada cambio.
-3. **Tú eliges:** nada se cambia sin tu confirmación.
-4. **Lo aplica:** antes de tocar nada, guarda cómo deshacerlo. Ves en qué paso va y cuándo terminó.
-5. **Mide, si quieres:** compara antes y después, y avisa si algo empeoró.
+1. **Diagnoses** storage, RAM, battery, security patches, and what is using memory.
+2. **Suggests** preinstalled apps you can do without, apps you rarely use, and settings to change. It explains the effect of each one.
+3. **Lets you choose.** Nothing changes until you confirm.
+4. **Applies the changes.** It saves how to undo them first, then shows each step and tells you when it is done.
+5. **Measures, if you want.** It compares before and after, and warns you if something got worse.
 
-## Pantallazos
+## Screenshots
 
-Hechos con un teléfono simulado.
+Taken with a simulated phone.
 
-| Modo claro | Confirmación |
+| Light mode | Confirmation |
 |---|---|
-| ![Propuesta en modo claro](docs/capturas/propuesta-claro.png) | ![Confirmación antes de aplicar](docs/capturas/confirmar.png) |
+| ![Suggested changes in light mode](docs/capturas/propuesta-claro.png) | ![Confirmation before applying](docs/capturas/confirmar.png) |
 
-| Progreso paso a paso | Pantalla final |
+| Step-by-step progress | Final screen |
 |---|---|
-| ![Progreso con porcentaje](docs/capturas/progreso.png) | ![Aviso de que terminó](docs/capturas/listo.png) |
+| ![Progress with percentage](docs/capturas/progreso.png) | ![Completion message](docs/capturas/listo.png) |
 
-## Instalación
+## Installation
 
-Necesitas `adb`, que viene en las [platform-tools de Android](https://developer.android.com/tools/releases/platform-tools), y Python 3.10 o posterior.
-
-Descarga el proyecto y, desde su carpeta:
+You need Python 3.10 or later and `adb`, which comes with the [Android platform-tools](https://developer.android.com/tools/releases/platform-tools).
 
 ```sh
-pip install ".[ventana]"   # ventana y terminal
-pip install .              # solo terminal, sin dependencias
+git clone https://github.com/Jhontabo/android-doctor.git
+cd android-doctor
+pip install ".[ventana]"   # window and command line
 ```
 
-### Crear un `.exe` para Windows
+For the command line only, with no dependencies, use `pip install .` instead.
 
-Quien lo use no necesita Python, pero sí `adb`.
+### Building a Windows `.exe`
+
+People who use the `.exe` do not need Python, but they do need `adb`.
 
 ```sh
 pip install ".[ventana]" pyinstaller
 pyinstaller --onefile --windowed --name AndroidDoctor --collect-data android_doctor --collect-data customtkinter packaging/ventana.py
 ```
 
-Queda en `dist/AndroidDoctor.exe`. Como no está firmado, Windows puede mostrar un aviso la primera vez.
+The result is `dist/AndroidDoctor.exe`. It is not signed, so Windows may show a warning the first time.
 
-## Preparar el teléfono
+## Preparing the phone
 
-1. En **Ajustes > Acerca del teléfono**, toca 7 veces **Número de compilación** (en Xiaomi, **Versión del SO**).
-2. En **Opciones para desarrolladores**, activa **Depuración por USB**.
-3. Conéctalo por USB, desbloquéalo y acepta el aviso.
+1. In **Settings > About phone**, tap **Build number** 7 times (on Xiaomi, tap **OS version**).
+2. In **Developer options**, turn on **USB debugging**.
+3. Connect the phone by USB, unlock it, and accept the prompt.
 
-Al terminar, apaga la depuración por USB.
+Turn USB debugging off when you finish.
 
-## Usar la ventana
+## Using the window
 
 ```sh
 android-doctor ventana
 ```
 
-1. Pulsa **Examinar teléfono**. Solo lee.
-2. Revisa las pestañas **Apps de fábrica**, **Tus apps** y **Ajustes**. Algunas opciones ya vienen marcadas.
-3. Pulsa **Aplicar**, revisa la lista y confirma.
-4. Espera a la pantalla **Listo** antes de desconectar el cable.
+1. Click **Examinar teléfono** (Examine phone). This only reads.
+2. Review the tabs: **Apps de fábrica** (preinstalled apps), **Tus apps** (your apps), and **Ajustes** (settings). Some options are already selected.
+3. Click **Aplicar** (Apply), review the list, and confirm.
+4. Wait for the **Listo** (Done) screen before unplugging the cable.
 
-**Deshacer** revierte la última sesión de ese teléfono. Arriba eliges el tema claro, oscuro o automático.
+**Deshacer** (Undo) reverts the last session on that phone. At the top you can choose the automatic, light, or dark theme.
 
-## Usar la terminal
+## Using the command line
 
-| Comando | Qué hace |
+| Command | What it does |
 |---|---|
-| `android-doctor diagnosticar` | Examina sin cambiar nada |
-| `android-doctor optimizar` | Eliges, confirmas y aplica |
-| `android-doctor deshacer [sesión]` | Revierte la última sesión, o la que indiques |
-| `android-doctor historial` | Lista las sesiones guardadas |
-| `android-doctor ventana` | Abre la interfaz gráfica |
+| `android-doctor diagnosticar` | Examines the phone without changing anything |
+| `android-doctor optimizar` | Lets you choose, confirm, and apply changes |
+| `android-doctor deshacer [session]` | Reverts the last session, or the one you name |
+| `android-doctor historial` | Lists saved sessions |
+| `android-doctor ventana` | Opens the window |
 
-Opciones de `optimizar`:
+Options for `optimizar`:
 
-| Opción | Efecto |
+| Option | Effect |
 |---|---|
-| `--perfil` | `equilibrado`, `ligero` o `mayor` |
-| `--medir` | Compara el rendimiento antes y después |
-| `--solo-guion` | Crea los guiones sin ejecutarlos |
-| `--desinstalar` | Desinstala tus apps en vez de desactivarlas. **Borra sus datos** |
+| `--perfil` | `equilibrado`, `ligero`, or `mayor` (see [Profiles](#profiles)) |
+| `--medir` | Compares performance before and after |
+| `--solo-guion` | Creates the scripts without running them |
+| `--desinstalar` | Uninstalls your apps instead of disabling them. **This deletes their data** |
 
-Con varios teléfonos conectados, añade `--serial`. Si el comando no aparece, usa `python -m android_doctor`.
+If several phones are connected, add `--serial`. If the command is not found, use `python -m android_doctor`.
 
-## Perfiles
+## Profiles
 
-| Perfil | Para quién |
+| Profile | What it does |
 |---|---|
-| **Equilibrado** | Quita lo que casi nadie usa |
-| **Ligero** | Además marca lo opcional que lleva tiempo sin abrirse |
-| **Mayor** | Como equilibrado, con letra e iconos más grandes |
+| **Equilibrado** (balanced) | Removes what almost nobody uses |
+| **Ligero** (light) | Also selects optional apps you have not opened in a while |
+| **Mayor** (older adults) | Same as balanced, with larger text and icons |
 
-## Seguridad
+## Safety
 
-- **Desactiva en vez de desinstalar.** Los datos de la app se conservan.
-- No ofrece el teclado, el launcher, el teléfono, los SMS ni otras piezas que estés usando.
-- Las apps de bancos que reconoce llevan un aviso y nunca vienen marcadas.
-- No toca fotos, chats, contactos ni cuentas.
-- No se conecta a internet ni envía datos.
-- Las sesiones quedan en `~/.android-doctor`, con guiones para deshacer sin la herramienta. Incluyen el número de serie: no las publiques.
+- **It disables apps instead of uninstalling them.** Their data is kept.
+- It does not offer to disable the keyboard, launcher, phone, SMS, or other components you are using.
+- Banking apps it recognizes carry a warning and are never preselected.
+- It does not touch photos, chats, contacts, or accounts.
+- It does not connect to the internet or send any data.
+- Sessions are stored in `~/.android-doctor`, with scripts that undo the changes without this tool. They include the phone's serial number, so do not publish them.
 
-Más detalles en [docs/seguridad.md](docs/seguridad.md).
+More details in [docs/seguridad.md](docs/seguridad.md) (Spanish).
 
-## Problemas frecuentes
+## Troubleshooting
 
-**No encuentra el teléfono.** Desbloquéalo y acepta el aviso de depuración. Si ya estaba activa, apágala y enciéndela, y prueba otro cable o puerto. Si sigue igual, ejecuta `adb kill-server`.
+**The phone is not found.** Unlock it and accept the debugging prompt. If debugging was already on, turn it off and on again, and try another cable or port. If that does not help, run `adb kill-server`.
 
-**Se cortó el cable a mitad.** Reconecta y pulsa **Deshacer**. El cambio que quedó a medias también se revierte.
+**The cable was disconnected halfway through.** Reconnect it and click **Deshacer**. The change that was in progress is reverted too.
 
-**Una app desapareció y la quiero de vuelta.** Usa **Deshacer**, o `adb shell pm enable --user 0 nombre.del.paquete`.
+**An app disappeared and I want it back.** Use **Deshacer**, or run `adb shell pm enable --user 0 package.name`.
 
-**Algunas apps salen con un código como `com.empresa.app`.** Android no entrega el nombre visible por `adb`. Solo se traducen las más comunes.
+**Some apps show up as a code such as `com.company.app`.** Android does not provide the visible name through `adb`. Only the most common ones are translated.
 
-**¿Por qué no precompila las apps ni limita las que quedan en memoria?** Lo medimos en un Moto G8 Play y no compensó: WhatsApp abrió un 31 % más lento, y el límite liberó unos 30 MB a cambio de cerrar apps en uso.
+**Why doesn't it precompile apps or limit how many stay in memory?** We measured both on a Moto G8 Play and they were not worth it. WhatsApp opened 31% slower, and the limit freed about 30 MB at the cost of closing apps in use.
 
-## Teléfonos probados
+## Tested phones
 
-| Teléfono | Diagnóstico | Aplicar | Deshacer |
+| Phone | Diagnose | Apply | Undo |
 |---|---|---|---|
-| Xiaomi Redmi Note 12 Pro, Android 13 | Sí | Sí, 10 cambios | Pendiente |
-| Moto G8 Play, Android 10 | Pendiente | Pendiente | Pendiente |
+| Xiaomi Redmi Note 12 Pro, Android 13 | Yes | Yes, 10 changes | Pending |
+| Moto G8 Play, Android 10 | Pending | Pending | Pending |
 
-Las técnicas y el catálogo vienen de optimizar a mano ese Moto G8 Play. Aplicar y deshacer se prueban además con un teléfono simulado.
+The techniques and the app catalog come from optimizing that Moto G8 Play by hand. Applying and undoing are also tested with a simulated phone.
 
-## Desarrollo
+## Development
 
 ```sh
 pip install -e ".[dev]"
@@ -154,17 +157,19 @@ pytest
 ruff check .
 ```
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): cómo colaborar y añadir apps
-- [docs/arquitectura.md](docs/arquitectura.md): cómo está organizado
-- [docs/catalogo.md](docs/catalogo.md): cómo funciona el catálogo
-- [CHANGELOG.md](CHANGELOG.md): historial de cambios
+Issues and pull requests are welcome in English or Spanish. These documents are in Spanish for now:
 
-Los pantallazos se regeneran con `python packaging/capturas.py` (Windows, requiere `pillow`).
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute and add apps
+- [docs/arquitectura.md](docs/arquitectura.md): how the code is organized
+- [docs/catalogo.md](docs/catalogo.md): how the app catalog works
+- [CHANGELOG.md](CHANGELOG.md): change history
 
-## Alternativas
+To regenerate the screenshots, run `python packaging/capturas.py` (Windows only, requires `pillow`).
 
-[Universal Android Debloater NG](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) tiene un catálogo muchísimo mayor. Si solo quieres quitar apps de fábrica, es mejor opción. Android Doctor se centra en diagnosticar, explicar y medir.
+## Alternatives
 
-## Licencia
+[Universal Android Debloater NG](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) has a far larger catalog. If you only want to remove preinstalled apps, it is the better choice. Android Doctor focuses on diagnosing, explaining, and measuring.
 
-[MIT](LICENSE). Úsalo bajo tu responsabilidad.
+## License
+
+[MIT](LICENSE). Use it at your own risk.
