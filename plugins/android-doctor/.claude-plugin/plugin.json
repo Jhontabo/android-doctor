@@ -1,0 +1,13 @@
+{
+  "name": "android-doctor",
+  "displayName": "Android Doctor",
+  "description": "Lets Claude examine your Android phone over USB, suggest what to remove, apply only what you approve, and undo it",
+  "author": {
+    "name": "Android Doctor contributors",
+    "url": "https://github.com/Jhontabo/android-doctor"
+  },
+  "homepage": "https://jhontabo.github.io/android-doctor/",
+  "repository": "https://github.com/Jhontabo/android-doctor",
+  "license": "MIT",
+  "keywords": ["android", "adb", "debloat", "mcp"]
+}
