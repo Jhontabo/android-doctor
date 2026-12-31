@@ -46,7 +46,8 @@ class Session:
     @classmethod
     def load(cls, folder: Path) -> Session:
         try:
-            data = json.loads((folder / "sesion.json").read_text(encoding="utf-8"))
+            # utf-8-sig: el Bloc de notas de Windows guarda con BOM si alguien abre el archivo.
+            data = json.loads((folder / "sesion.json").read_text(encoding="utf-8-sig"))
             return cls(folder, data["serial"], data["model"], [Action(**a) for a in data["actions"]])
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise AdbError(t("I could not read session {name}: {error}", name=folder.name, error=exc)) from exc
@@ -62,7 +63,10 @@ class Session:
     def latest(cls, serial: str) -> Session | None:
         """La última sesión de este teléfono que aún tiene algo por deshacer."""
         for folder in cls.all():
-            session = cls.load(folder)
+            try:
+                session = cls.load(folder)
+            except AdbError:
+                continue  # una sesión dañada no debe impedir deshacer las demás
             if session.serial == serial and session.undoable:
                 return session
         return None

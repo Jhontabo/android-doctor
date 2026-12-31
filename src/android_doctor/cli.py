@@ -119,7 +119,13 @@ def cmd_undo(args: argparse.Namespace) -> int:
             )
     adb = _connect(args)
     for folder in folders:
-        session = Session.load(folder)
+        try:
+            session = Session.load(folder)
+        except AdbError as exc:
+            if args.session:
+                raise
+            print(exc, file=sys.stderr)
+            continue  # una sesión dañada no debe impedir deshacer las demás
         if session.serial == adb.serial and session.undoable:
             break
     else:
@@ -144,7 +150,11 @@ def cmd_history(_: argparse.Namespace) -> int:
     if not folders:
         print(t("There are no sessions yet."))
     for folder in folders:
-        session = Session.load(folder)
+        try:
+            session = Session.load(folder)
+        except AdbError as exc:
+            print(f"{folder.name}  {exc}")
+            continue
         print(f"{folder.name}  {session.model}  " + t("changes to undo: {count}", count=len(session.undoable)))
     return 0
 
