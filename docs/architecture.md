@@ -10,6 +10,7 @@ The engine and the command line are plain Python with no dependencies. The windo
 | `parsers.py` | Interprets Android's output. Pure functions |
 | `facts.py` | Collects the phone's state. Read-only |
 | `diagnosis.py` | Turns data into findings |
+| `advice.py` | General recommendations, only from data the phone reports |
 | `catalog.py` | Known apps, and what is never touched |
 | `plan.py` | Decides what to suggest. Runs nothing |
 | `session.py` | Saves, applies, and undoes |

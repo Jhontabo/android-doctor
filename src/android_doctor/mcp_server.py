@@ -27,6 +27,9 @@ Safe flow, always in this order:
    again with the same arguments plus that confirmation code.
 5. Every applied change is saved in a session. undo_changes reverts it, with the same two steps.
 
+examine_phone may return general recommendations. Present them as general advice, never as a diagnosis, and say
+that an expert should check the phone if in doubt.
+
 Never pass a confirmation code the person did not approve. Uninstalling deletes app data forever: only offer it
 if the person asks. Protected apps (Play Store, Google services, WhatsApp, the launcher, the keyboard) are never
 offered and can't be changed with these tools.
@@ -53,7 +56,11 @@ def list_phones() -> dict[str, Any]:
 
 @server.tool(annotations=READ)
 def examine_phone(serial: str | None = None) -> dict[str, Any]:
-    """Diagnose the connected phone: storage, RAM, battery, security patch and problems found. Read-only.
+    """Diagnose the connected phone: storage, RAM, battery, security patch, problems found and general
+    recommendations (for example replacing a worn battery). Read-only.
+
+    The recommendations are generic and based only on what the phone reports. When you share them, also share
+    recommendations_note: the person should take the phone to an expert if in doubt.
 
     serial: only needed when several phones are connected (see list_phones).
     """

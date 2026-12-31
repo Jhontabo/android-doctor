@@ -24,6 +24,7 @@ class Facts:
     battery_level: int | None = None
     battery_temp: float | None = None
     battery_cycles: int | None = None
+    battery_health: int | None = None  # código BATTERY_HEALTH_* de Android
     three_buttons: bool | None = None
     enabled: set[str] = field(default_factory=set)
     third_party: set[str] = field(default_factory=set)
@@ -97,6 +98,7 @@ def collect(
         storage_free=storage[1] if storage else None,
         battery_level=battery.get("level"),
         battery_temp=battery["temperature"] / 10 if "temperature" in battery else None,
+        battery_health=battery.get("health"),
         enabled=_packages(adb, "-e"),
         third_party=_packages(adb, "-3"),
     )

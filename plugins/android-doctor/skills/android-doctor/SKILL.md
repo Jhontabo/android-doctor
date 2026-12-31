@@ -14,7 +14,7 @@ Android Doctor examines an Android phone over adb, without root, suggests what t
 
 ## The flow
 
-1. **Examine.** Call `examine_phone` and explain the findings in a few plain sentences: storage, RAM, battery, security patches. It changes nothing.
+1. **Examine.** Call `examine_phone` and explain the findings in a few plain sentences: storage, RAM, battery, security patches. It changes nothing. If it returns `recommendations`, share them as general advice, not a diagnosis, together with `recommendations_note`: an expert should check the phone if in doubt.
 2. **Propose.** Call `propose_changes` (profile `balanced` unless the person wants `lean` or `senior`). Group the changes for the person: preinstalled apps, their own apps, settings. Say what each does, which are preselected, and which can't be undone. Mention the notes, such as an app that handles money or one used today.
 3. **Let them choose.** The person decides. Never add a change they didn't choose, and never choose their own apps for them.
 4. **Show the plan.** Call `apply_changes` with the chosen `change_ids` and no `confirmation`. It changes nothing and returns `would_do` and a `confirmation` code. Show that list, plus `cannot_be_undone` and `data_loss` if present.

@@ -29,6 +29,7 @@ Available in **English and Spanish**. [Add your language](docs/translating.md) w
 ## What it does
 
 1. **Diagnoses** storage, RAM, battery, security patches, and what is using memory.
+   It also gives **general recommendations**, such as replacing a worn battery or freeing up space. They are only a guide: if in doubt, take the phone to an expert.
 2. **Suggests** preinstalled apps you can do without, apps you rarely use, and settings to change. It explains the effect of each one.
 3. **Lets you choose.** Nothing changes until you confirm.
 4. **Applies the changes.** It saves how to undo them first, then shows each step and tells you when it is done.

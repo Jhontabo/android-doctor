@@ -10,6 +10,7 @@ El motor y la terminal son Python puro, sin dependencias. La ventana usa [Custom
 | `parsers.py` | Interpreta la salida de Android. Funciones puras |
 | `facts.py` | Recoge el estado. Solo lee |
 | `diagnosis.py` | Convierte datos en hallazgos |
+| `advice.py` | Recomendaciones generales, solo con datos que da el teléfono |
 | `catalog.py` | Apps conocidas y lo que nunca se toca |
 | `plan.py` | Decide qué proponer. No ejecuta nada |
 | `session.py` | Guarda, aplica y deshace |

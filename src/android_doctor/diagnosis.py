@@ -29,7 +29,7 @@ def gigabytes(kilobytes: int) -> str:
     return f"{decimal(kilobytes / GB)} GB"
 
 
-def _patch_age(facts: Facts) -> int | None:
+def patch_age(facts: Facts) -> int | None:
     try:
         return (date.fromisoformat(facts.today) - date.fromisoformat(facts.patch)).days // 365
     except ValueError:
@@ -80,7 +80,7 @@ def diagnose(facts: Facts) -> list[Finding]:
                     t("This phone does not share its charge cycles, so I can't judge battery wear."))
         )
 
-    age = _patch_age(facts)
+    age = patch_age(facts)
     if age:
         found.append(
             Finding(WARN, t("No security patches for 1 year") if age == 1
