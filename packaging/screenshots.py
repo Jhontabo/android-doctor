@@ -1,6 +1,6 @@
 """Genera los pantallazos del README con un teléfono simulado (solo Windows).
 
-Uso: python packaging/capturas.py    Requiere: pip install -e ".[dev]" pillow
+Uso: python packaging/screenshots.py [en es]    Requiere: pip install -e ".[dev]" pillow
 """
 
 import os
@@ -17,9 +17,8 @@ import customtkinter as ctk  # noqa: E402
 from conftest import FakePhone  # noqa: E402
 from PIL import ImageGrab  # noqa: E402
 
-from android_doctor import gui  # noqa: E402
+from android_doctor import gui, i18n  # noqa: E402
 
-OUT = ROOT / "docs" / "capturas"
 APPS = "com.google.android.videos com.google.android.music com.motorola.genie com.motorola.demo com.android.egg"
 
 
@@ -37,8 +36,10 @@ class DemoPhone(FakePhone):
         return super()._answer(command)
 
 
-def main():
-    OUT.mkdir(parents=True, exist_ok=True)
+def capture(code):
+    folder = ROOT / "docs" / "screenshots" / code
+    folder.mkdir(parents=True, exist_ok=True)
+    i18n.set_language(code)
     root = ctk.CTk()
     phone = DemoPhone()
     window = gui.Window(root, connector=lambda: phone)
@@ -51,28 +52,31 @@ def main():
 
     def shot(name):
         root.update()
-        ImageGrab.grab(window=int(root.wm_frame(), 16)).save(OUT / f"{name}.png", optimize=True)
+        ImageGrab.grab(window=int(root.wm_frame(), 16)).save(folder / f"{name}.png", optimize=True)
 
-    window.theme.set("Claro")
-    window._change_theme("Claro")
+    def theme(name):
+        window.theme.set(i18n.t(gui.THEMES[name]))
+        window._change_theme(name)
+
+    theme("light")
     pump()
-    shot("inicio")
+    shot("start")
     window.examine()
     pump()
-    shot("propuesta-claro")
-    window.theme.set("Oscuro")
-    window._change_theme("Oscuro")
+    shot("light")
+    theme("dark")
     pump()
-    shot("propuesta-oscuro")
+    shot("dark")
     window.apply()
     pump()
-    shot("confirmar")
+    shot("confirm")
     window.accept_button.invoke()
     pump(1.8, until_idle=False)
-    shot("progreso")
+    shot("progress")
     pump()
-    shot("listo")
+    shot("done")
     root.destroy()
 
 
-main()
+for code in sys.argv[1:] or ("en", "es"):
+    capture(code)

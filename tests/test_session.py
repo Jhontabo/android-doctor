@@ -10,7 +10,7 @@ def quiet(action, error):
     pass
 
 
-def make_session(phone, profile="mayor"):
+def make_session(phone, profile="senior"):
     facts = collect(phone)
     factory, _ = app_actions(facts, profile)
     actions = [a for a in factory + tuning_actions(phone, facts, profile) if a.selected]
@@ -67,10 +67,10 @@ def test_no_deshace_en_otro_telefono(phone):
 
 def test_guiones(phone):
     session = make_session(phone)
-    apply = (session.folder / "aplicar.sh").read_text(encoding="utf-8")
-    undo = (session.folder / "deshacer.sh").read_text(encoding="utf-8")
+    apply = (session.folder / "apply.sh").read_text(encoding="utf-8")
+    undo = (session.folder / "undo.sh").read_text(encoding="utf-8")
     assert "pm disable-user --user 0 com.facebook.services" in apply
     assert "pm enable --user 0 com.facebook.services" in undo
     assert "settings put global window_animation_scale 1.0" in undo
     assert "settings delete global animator_duration_scale" in undo
-    assert (session.folder / "deshacer.ps1").read_bytes().startswith(b"\xef\xbb\xbf")
+    assert (session.folder / "undo.ps1").read_bytes().startswith(b"\xef\xbb\xbf")

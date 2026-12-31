@@ -11,6 +11,7 @@ from statistics import median
 from . import catalog, parsers
 from .adb import Adb
 from .diagnosis import gigabytes
+from .i18n import N_, t
 
 # Diferencias menores entran en la variación normal entre dos mediciones.
 NOISE = 0.15
@@ -91,23 +92,27 @@ class Row:
 def compare(before: Measurement, after: Measurement) -> list[Row]:
     rows = []
     for name, old, new in (
-        ("Memoria disponible", before.ram_available, after.ram_available),
-        ("Espacio libre", before.storage_free, after.storage_free),
+        (t("Available memory"), before.ram_available, after.ram_available),
+        (t("Free storage"), before.storage_free, after.storage_free),
     ):
         if old and new:
             rows.append(Row(name, gigabytes(old), gigabytes(new), verdict(old, new, lower_is_better=False)))
     for package, old in before.launches.items():
         new = after.launches.get(package)
         if new:
-            rows.append(Row(f"Abrir {package}", f"{old} ms", f"{new} ms", verdict(old, new, lower_is_better=True)))
+            result = verdict(old, new, lower_is_better=True)
+            rows.append(Row(t("Open {app}", app=package), f"{old} ms", f"{new} ms", result))
     return rows
 
 
+VERDICT_NAMES = {"better": N_("better"), "worse": N_("worse"), "same": N_("same")}
+
+
 def verdict(before: float, after: float, lower_is_better: bool) -> str:
-    """'mejor', 'peor' o 'igual', tratando como igual lo que puede ser ruido."""
+    """'better', 'worse' o 'same', tratando como igual lo que puede ser ruido."""
     if not before:
-        return "igual"
+        return "same"
     change = (after - before) / before
     if abs(change) < NOISE:
-        return "igual"
-    return "mejor" if (change < 0) == lower_is_better else "peor"
+        return "same"
+    return "better" if (change < 0) == lower_is_better else "worse"

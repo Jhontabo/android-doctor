@@ -6,10 +6,12 @@ from dataclasses import dataclass
 from datetime import date
 
 from .facts import Facts
+from .i18n import N_, decimal, t
 
 GB = 1024 * 1024  # los datos vienen en KB
 
-GOOD, WARN, BAD = "bien", "atención", "problema"
+GOOD, WARN, BAD = "good", "warning", "problem"
+LEVEL_NAMES = {GOOD: N_("Good"), WARN: N_("Warning"), BAD: N_("Problem")}
 
 # Se guarda algo de margen: 2 GB de RAM se anuncian como unos 1,8 útiles.
 LOW_RAM = 3 * GB
@@ -24,7 +26,7 @@ class Finding:
 
 
 def gigabytes(kilobytes: int) -> str:
-    return f"{kilobytes / GB:.1f} GB".replace(".", ",")
+    return f"{decimal(kilobytes / GB)} GB"
 
 
 def _patch_age(facts: Facts) -> int | None:
@@ -41,55 +43,56 @@ def diagnose(facts: Facts) -> list[Finding]:
         free = gigabytes(facts.storage_free)
         if percent >= 85:
             found.append(
-                Finding(BAD, f"Almacenamiento casi lleno ({percent} %)",
-                        f"Quedan {free}. Un teléfono casi lleno se vuelve lento.")
+                Finding(BAD, t("Storage almost full ({percent}%)", percent=percent),
+                        t("{free} left. A phone that is almost full slows down.", free=free))
             )
         elif percent >= 70:
-            found.append(Finding(WARN, f"Almacenamiento al {percent} %", f"Quedan {free}."))
+            found.append(Finding(WARN, t("Storage {percent}% full", percent=percent), t("{free} left.", free=free)))
         else:
-            found.append(Finding(GOOD, f"Almacenamiento al {percent} %", f"Quedan {free}."))
+            found.append(Finding(GOOD, t("Storage {percent}% full", percent=percent), t("{free} left.", free=free)))
 
     if facts.ram_total:
-        detail = f"{gigabytes(facts.ram_available)} disponibles ahora." if facts.ram_available else ""
+        detail = t("{size} available now.", size=gigabytes(facts.ram_available)) if facts.ram_available else ""
         if facts.ram_total <= LOW_RAM:
             found.append(
-                Finding(WARN, f"Poca memoria RAM ({gigabytes(facts.ram_total)})",
-                        f"{detail} Conviene tener pocas apps trabajando a la vez.".strip())
+                Finding(WARN, t("Low RAM ({size})", size=gigabytes(facts.ram_total)),
+                        f"{detail} {t('Keep few apps running at once.')}".strip())
             )
         else:
-            found.append(Finding(GOOD, f"Memoria RAM: {gigabytes(facts.ram_total)}", detail))
+            found.append(Finding(GOOD, t("RAM: {size}", size=gigabytes(facts.ram_total)), detail))
 
     if facts.battery_temp is not None and facts.battery_temp >= 42:
         found.append(
-            Finding(BAD, f"Batería caliente ({facts.battery_temp:.0f} °C)",
-                    "Déjalo enfriar antes de optimizar: el calor frena el procesador.")
+            Finding(BAD, t("Hot battery ({degrees} °C)", degrees=round(facts.battery_temp)),
+                    t("Let it cool down before optimizing: heat slows the processor."))
         )
     if facts.battery_cycles:
         if facts.battery_cycles >= HIGH_CYCLES:
             found.append(
-                Finding(WARN, f"Batería muy usada ({facts.battery_cycles} ciclos)",
-                        "Es probable que dure bastante menos que nueva.")
+                Finding(WARN, t("Worn battery ({cycles} cycles)", cycles=facts.battery_cycles),
+                        t("It probably lasts much less than when it was new."))
             )
         else:
-            found.append(Finding(GOOD, f"Batería con {facts.battery_cycles} ciclos", ""))
+            found.append(Finding(GOOD, t("Battery with {cycles} cycles", cycles=facts.battery_cycles), ""))
     elif facts.battery_level is not None:
         found.append(
-            Finding(GOOD, f"Batería al {facts.battery_level} %",
-                    "Este teléfono no deja leer los ciclos, así que no puedo valorar su desgaste.")
+            Finding(GOOD, t("Battery at {percent}%", percent=facts.battery_level),
+                    t("This phone does not share its charge cycles, so I can't judge battery wear."))
         )
 
     age = _patch_age(facts)
     if age:
         found.append(
-            Finding(WARN, f"Sin parches de seguridad desde hace {age} {'año' if age == 1 else 'años'}",
-                    "Busca actualizaciones en Ajustes. Si no hay, evita manejar mucho dinero desde él.")
+            Finding(WARN, t("No security patches for 1 year") if age == 1
+                    else t("No security patches for {years} years", years=age),
+                    t("Look for updates in Settings. If there are none, avoid managing much money from it."))
         )
 
     xiaomi = facts.brand.lower() in {"xiaomi", "redmi", "poco"}
     if xiaomi and facts.three_buttons and facts.launcher and facts.launcher != "com.miui.home":
         found.append(
-            Finding(WARN, "Launcher alternativo con los 3 botones",
-                    "Xiaomi reserva sus gestos para su propio launcher. Si quieres gestos, "
-                    "HyperGesture los ofrece: https://github.com/h3nc4/HyperGesture")
+            Finding(WARN, t("Third-party launcher with 3-button navigation"),
+                    t("Xiaomi keeps its gestures for its own launcher. HyperGesture adds them to others: {url}",
+                      url="https://github.com/h3nc4/HyperGesture"))
         )
     return found

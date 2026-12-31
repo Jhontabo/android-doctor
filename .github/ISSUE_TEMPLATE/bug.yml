@@ -1,0 +1,15 @@
+name: Something failed
+description: "An error in the tool or a problem on the phone." English or Spanish."
+labels: [bug]
+body:
+  - type: input
+    id: phone
+    attributes: { label: Phone model and Android version, placeholder: "Moto G8 Play, Android 10" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: "What did you do and what happened?", description: "Copy the message. Remove serial numbers and personal data." }
+    validations: { required: true }
+  - type: dropdown
+    id: undo
+    attributes: { label: "Did Undo work?", options: [I did not try it, "Yes", "No"] }

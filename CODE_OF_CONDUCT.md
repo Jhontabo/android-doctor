@@ -1,10 +1,10 @@
-# Código de conducta
+# Code of conduct
 
-Queremos un proyecto donde cualquiera pueda preguntar y aportar, sepa mucho o poco de Android.
+We want a project where anyone can ask and contribute, whether they know a lot or a little about Android.
 
-- Trata a los demás con respeto y paciencia.
-- Critica las ideas, no a las personas.
-- No se toleran insultos, acoso, discriminación ni publicar datos privados de otros.
+- Treat others with respect and patience.
+- Criticize ideas, not people.
+- Insults, harassment, discrimination, and publishing other people's private data are not tolerated.
 
-Quien mantiene el proyecto puede editar o borrar mensajes y bloquear a quien no cumpla estas normas.
-Para avisar de un problema, contacta en privado a quien mantiene el proyecto desde su perfil de GitHub.
+Maintainers may edit or delete messages and block anyone who breaks these rules.
+To report a problem, contact a maintainer privately through their GitHub profile.

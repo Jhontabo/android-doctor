@@ -1,9 +1,12 @@
-## Qué cambia y por qué
+## What changes and why
 
-## Cómo lo probaste
+## How did you test it?
 
-Modelo y versión de Android, o "solo pruebas automáticas":
+Phone model and Android version, or "automated tests only":
 
-- [ ] `pytest` y `ruff check .` pasan
-- [ ] Los cambios en el teléfono se pueden deshacer
-- [ ] No incluyo datos personales ni números de serie
+- [ ] `pytest` and `ruff check .` pass
+- [ ] Changes to the phone can be undone
+- [ ] New texts are in English inside `t("...")` and in `es.json`
+- [ ] No personal data or serial numbers
+
+Adding a language? Only the first and last boxes apply. See docs/translating.md.

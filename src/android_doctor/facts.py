@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from . import parsers
 from .adb import Adb, AdbError
+from .i18n import t
 
 
 @dataclass
@@ -79,7 +80,7 @@ def _packages(adb: Adb, flag: str) -> set[str]:
 def collect(
     adb: Adb, detailed: bool = True, progress: Callable[[float, str], None] = lambda fraction, text: None
 ) -> Facts:
-    progress(0.05, "Leyendo memoria, espacio y batería")
+    progress(0.05, t("Reading memory, storage, and battery"))
     memory = parsers.meminfo(adb.shell("cat /proc/meminfo"))
     storage = parsers.df(adb.shell("df -k /data"))
     battery = parsers.battery(adb.shell("dumpsys battery"))
@@ -96,16 +97,16 @@ def collect(
         third_party=_packages(adb, "-3"),
     )
     if not facts.enabled:
-        raise AdbError("El teléfono no entregó la lista de apps, así que no puedo proponer cambios seguros.")
+        raise AdbError(t("The phone did not return its list of apps, so I can't suggest safe changes."))
     if detailed:
-        progress(0.3, "Viendo qué apps están en uso")
+        progress(0.3, t("Checking which apps are in use"))
         cycles = adb.shell("cat /sys/class/power_supply/battery/cycle_count 2>/dev/null").strip()
         facts.battery_cycles = int(cycles) if cycles.isdigit() and int(cycles) > 0 else None
         mode = adb.shell("settings get secure navigation_mode").strip()
         facts.three_buttons = mode == "0" if mode.isdigit() else None
         facts.in_use, facts.launcher = packages_in_use(adb)
-        progress(0.5, "Revisando cuándo usaste cada app")
+        progress(0.5, t("Checking when you last used each app"))
         facts.usage = parsers.usage(adb.shell("dumpsys usagestats", timeout=60))
-        progress(0.7, "Midiendo qué ocupa la memoria")
+        progress(0.7, t("Measuring what is using memory"))
         facts.top_memory = parsers.memory_by_process(adb.shell("dumpsys meminfo", timeout=60))
     return facts

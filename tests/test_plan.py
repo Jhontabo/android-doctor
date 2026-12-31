@@ -44,20 +44,20 @@ def test_xiaomi_con_otro_launcher_recomienda_hypergesture():
 def test_leer_no_modifica_el_telefono(phone):
     before = phone.snapshot()
     facts = collect(phone)
-    tuning_actions(phone, facts, "mayor")
+    tuning_actions(phone, facts, "senior")
     assert phone.snapshot() == before
     assert not [c for c in phone.log if phone._changes(c)]
 
 
 def test_lo_esencial_nunca_se_ofrece(phone):
-    factory, installed = app_actions(collect(phone), "ligero")
+    factory, installed = app_actions(collect(phone), "lean")
     offered = by_package(factory + installed)
     for package in ("com.google.android.gms", "com.whatsapp", "com.launcher.nice"):
         assert package not in offered
 
 
 def test_que_viene_marcado(phone):
-    factory, installed = app_actions(collect(phone), "ligero")
+    factory, installed = app_actions(collect(phone), "lean")
     offered = by_package(factory)
     assert offered["com.facebook.services"].selected
     assert offered["com.google.android.apps.maps"].selected  # opcional y sin uso
@@ -71,12 +71,12 @@ def test_que_viene_marcado(phone):
 
 def test_lo_que_trabaja_solo_nunca_viene_marcado(phone):
     phone.enabled.add("com.google.android.apps.photos")
-    factory, _ = app_actions(collect(phone), "ligero")
+    factory, _ = app_actions(collect(phone), "lean")
     assert not by_package(factory)["com.google.android.apps.photos"].selected
 
 
 def test_equilibrado_no_marca_lo_opcional(phone):
-    factory, _ = app_actions(collect(phone), "equilibrado")
+    factory, _ = app_actions(collect(phone), "balanced")
     assert not by_package(factory)["com.google.android.apps.maps"].selected
 
 

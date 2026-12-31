@@ -8,6 +8,8 @@ import sys
 
 from .diagnosis import BAD, GOOD, WARN, Finding
 from .facts import Facts
+from .i18n import t
+from .measure import VERDICT_NAMES
 from .plan import Action
 
 _COLORS = {GOOD: "32", WARN: "33", BAD: "31"}
@@ -34,7 +36,7 @@ def heading(text: str) -> None:
 
 
 def show_diagnosis(facts: Facts, findings: list[Finding]) -> None:
-    heading("Diagnóstico")
+    heading(t("Diagnosis"))
     print(f"{facts.brand} {facts.model}, Android {facts.android}".strip())
     print()
     for finding in findings:
@@ -42,7 +44,7 @@ def show_diagnosis(facts: Facts, findings: list[Finding]) -> None:
         if finding.detail:
             print(f"      {finding.detail}")
     if facts.top_memory:
-        print("\nLo que más memoria usa ahora:")
+        print("\n" + t("Using the most memory now:"))
         for name, size in facts.top_memory[:5]:
             print(f"      {size // 1024:>4} MB  {name}")
 
@@ -53,10 +55,10 @@ def parse_selection(text: str, total: int) -> set[int]:
     for part in re.split(r"[\s,]+", text.strip()):
         match = re.fullmatch(r"(\d+)(?:-(\d+))?", part)
         if not match:
-            raise ValueError(f"No entiendo '{part}'.")
+            raise ValueError(t("I don't understand '{text}'.", text=part))
         first, last = int(match[1]), int(match[2] or match[1])
         if not 1 <= first <= last <= total:
-            raise ValueError(f"'{part}' está fuera de la lista.")
+            raise ValueError(t("'{text}' is not in the list.", text=part))
         chosen.update(range(first, last + 1))
     return chosen
 
@@ -71,12 +73,13 @@ def choose(title: str, actions: list[Action]) -> None:
             mark = color("[x]", "32") if action.selected else "[ ]"
             note = f"  ({action.note})" if action.note else ""
             print(f"{number:>3} {mark} {action.title}{note}")
-            print(f"        Efecto: {action.impact}")
-        print("\nEscribe números para marcar o desmarcar (ejemplo: 1 4-6), 'nada' para desmarcar")
-        answer = input("todo, o Enter para seguir: ").strip().lower()
+            print("        " + t("Effect: {effect}", effect=action.impact))
+        none = t("none")
+        print("\n" + t("Type numbers to select or clear them (example: 1 4-6), or '{none}' to clear all.", none=none))
+        answer = input(t("Press Enter to continue: ")).strip().lower()
         if not answer:
             return
-        if answer == "nada":
+        if answer == none:
             for action in actions:
                 action.selected = False
             continue
@@ -87,11 +90,13 @@ def choose(title: str, actions: list[Action]) -> None:
             print(color(str(exc), "31"))
 
 
-def confirm(question: str, word: str = "si") -> bool:
-    answer = input(f"{question} Escribe {word} para continuar: ").strip()
-    if word == "si":
-        return answer.lower() in ("si", "sí")
-    return answer == word
+def confirm(question: str, word: str | None = None) -> bool:
+    """Sin `word` basta un sí. Con `word` hay que escribirla tal cual."""
+    expected = word or t("yes")
+    answer = input(f"{question} " + t("Type {word} to continue: ", word=expected)).strip()
+    if word:
+        return answer == word
+    return answer.lower().replace("í", "i") in (expected, "yes")
 
 
 def show_result(action: Action, error: str) -> None:
@@ -102,6 +107,6 @@ def show_result(action: Action, error: str) -> None:
 
 
 def compare_row(name: str, before: str, after: str, verdict: str) -> None:
-    code = {"mejor": "32", "peor": "31"}.get(verdict, "0")
-    print(f"{name:<34}{before:>10}{after:>10}   {color(verdict, code)}")
+    code = {"better": "32", "worse": "31"}.get(verdict, "0")
+    print(f"{name:<34}{before:>10}{after:>10}   {color(t(VERDICT_NAMES[verdict]), code)}")
 

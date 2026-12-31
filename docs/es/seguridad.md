@@ -1,5 +1,7 @@
 # Seguridad y reversibilidad
 
+[English](../safety.md)
+
 ## Qué se puede deshacer
 
 | Cambio | ¿Reversible? | Cómo |
@@ -13,7 +15,7 @@
 ## Si algo falla
 
 - **Se cortó el cable:** reconecta y ejecuta `android-doctor deshacer`. El cambio que quedó a medias también se revierte.
-- **No tienes la herramienta a mano:** ejecuta `deshacer.ps1` o `deshacer.sh`, en `~/.android-doctor/sesiones/<sesión>/`. Solo necesitan `adb`.
+- **No tienes la herramienta a mano:** ejecuta `undo.ps1` o `undo.sh`, en `~/.android-doctor/sesiones/<sesión>/`. Solo necesitan `adb`.
 - **Activar una sola app:** `adb shell pm enable --user 0 nombre.del.paquete`
 
 ## Reglas del proyecto

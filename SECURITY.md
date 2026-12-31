@@ -1,8 +1,9 @@
-# Política de seguridad
+# Security policy
 
-Si encuentras un fallo que pueda dejar un teléfono inutilizable, borrar datos o ejecutar comandos no deseados,
-no abras un issue público. Usa **Security > Report a vulnerability** en GitHub.
+If you find a flaw that could make a phone unusable, delete data, or run unwanted commands,
+do not open a public issue. Use **Security > Report a vulnerability** on GitHub.
 
-Incluye la versión, el modelo, la versión de Android y los pasos. No incluyas datos personales.
+Include the version, the phone model, the Android version, and the steps. Do not include personal data.
+You can write in English or Spanish.
 
-Solo la última versión publicada recibe correcciones.
+Only the latest version receives fixes.

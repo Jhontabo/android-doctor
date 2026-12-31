@@ -1,5 +1,7 @@
 # Arquitectura
 
+[English](../architecture.md)
+
 El motor y la terminal son Python puro, sin dependencias. La ventana usa [CustomTkinter](https://customtkinter.tomschimansky.com/). Cada módulo tiene una sola tarea:
 
 | Módulo | Tarea |
@@ -12,6 +14,7 @@ El motor y la terminal son Python puro, sin dependencias. La ventana usa [Custom
 | `plan.py` | Decide qué proponer. No ejecuta nada |
 | `session.py` | Guarda, aplica y deshace |
 | `measure.py` | Mide y decide si hubo mejora |
+| `i18n.py`, `settings.py` | Idiomas y preferencias |
 | `gui.py` | Ventana. Consulta el teléfono en otro hilo |
 | `ui.py`, `cli.py` | Terminal y comandos |
 

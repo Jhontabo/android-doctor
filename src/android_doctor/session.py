@@ -8,20 +8,18 @@ el cable, la información para volver atrás ya está en el disco.
 from __future__ import annotations
 
 import json
-import os
 import shlex
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
 from .adb import Adb, AdbError, DeviceLost
+from .i18n import t
 from .plan import Action
+from .settings import home
 
+# Se guardan en disco: no se traducen ni se cambian.
 PENDING, RUNNING, DONE, FAILED, UNDONE = "pendiente", "en curso", "aplicado", "falló", "deshecho"
-
-
-def home() -> Path:
-    return Path(os.environ.get("ANDROID_DOCTOR_HOME") or Path.home() / ".android-doctor")
 
 
 class Session:
@@ -51,7 +49,7 @@ class Session:
             data = json.loads((folder / "sesion.json").read_text(encoding="utf-8"))
             return cls(folder, data["serial"], data["model"], [Action(**a) for a in data["actions"]])
         except (OSError, ValueError, KeyError, TypeError) as exc:
-            raise AdbError(f"No pude leer la sesión {folder.name}: {exc}") from exc
+            raise AdbError(t("I could not read session {name}: {error}", name=folder.name, error=exc)) from exc
 
     @classmethod
     def all(cls) -> list[Path]:
@@ -82,7 +80,7 @@ class Session:
 
     def write_scripts(self) -> None:
         undo = [(a.title, a.undo) for a in reversed(self.actions) if a.undo]
-        for name, steps in (("aplicar", [(a.title, a.apply) for a in self.actions]), ("deshacer", undo)):
+        for name, steps in (("apply", [(a.title, a.apply) for a in self.actions]), ("undo", undo)):
             bash = ["#!/bin/sh", f"# Android Doctor: {name}", ""]
             power = [f"# Android Doctor: {name}", ""]
             for title, command in steps:
@@ -117,7 +115,7 @@ class Session:
         self, adb: Adb, report: Callable[[Action, str], None], starting: Callable[[Action], None] = lambda action: None
     ) -> None:
         if adb.serial != self.serial:
-            raise AdbError("Esta sesión es de otro teléfono. Conecta el mismo que optimizaste.")
+            raise AdbError(t("This session belongs to another phone. Connect the one you optimized."))
         for action in self.undoable:
             starting(action)
             error = _run(adb, action, action.undo or "", undoing=True)
@@ -143,9 +141,9 @@ def _run(adb: Adb, action: Action, command: str, undoing: bool = False) -> str:
     if action.kind == "disable":
         expected = "new state: enabled" if undoing else "new state: disabled"
         if expected not in output:
-            return output.strip()[-200:] or "Android no confirmó el cambio."
+            return output.strip()[-200:] or t("Android did not confirm the change.")
     if action.kind == "uninstall" and "Success" not in output:
-        return output.strip()[-200:] or "Android no confirmó la desinstalación."
+        return output.strip()[-200:] or t("Android did not confirm the removal.")
     if "Exception" in output:
         return output.strip().splitlines()[0][:200]
     return ""

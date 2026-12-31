@@ -3,254 +3,254 @@
   "packages": [
     {
       "id": "com.android.bips",
-      "name": "Impresión integrada",
+      "name": "Built-in printing",
       "level": "optional",
-      "impact": "No se podrá imprimir desde el teléfono.",
+      "impact": "You won't be able to print from the phone.",
       "tested": true
     },
     {
       "id": "com.android.dreams.basic",
-      "name": "Protector de pantalla básico",
+      "name": "Basic screen saver",
       "level": "recommended",
-      "impact": "No habrá protector de pantalla al cargar.",
+      "impact": "There will be no screen saver while charging.",
       "tested": true
     },
     {
       "id": "com.android.egg",
-      "name": "Juego oculto de Android",
+      "name": "Android Easter egg",
       "level": "recommended",
-      "impact": "Ninguno.",
+      "impact": "None.",
       "tested": true
     },
     {
       "id": "com.android.printspooler",
-      "name": "Cola de impresión",
+      "name": "Print spooler",
       "level": "optional",
-      "impact": "No se podrá imprimir ni guardar como PDF.",
+      "impact": "You won't be able to print or save as PDF.",
       "tested": true
     },
     {
       "id": "com.android.traceur",
-      "name": "Rastreo del sistema",
+      "name": "System tracing",
       "level": "recommended",
-      "impact": "Solo lo usan desarrolladores.",
+      "impact": "Only developers use it.",
       "tested": true
     },
     {
       "id": "com.facebook.appmanager",
       "name": "Facebook App Manager",
       "level": "recommended",
-      "impact": "Facebook deja de actualizarse por su cuenta; se actualiza desde Play Store.",
+      "impact": "Facebook stops updating on its own; it updates from the Play Store.",
       "tested": true
     },
     {
       "id": "com.facebook.services",
       "name": "Facebook Services",
       "level": "recommended",
-      "impact": "Ninguno visible en las apps de Facebook.",
+      "impact": "None that you can see in Facebook's apps.",
       "tested": true
     },
     {
       "id": "com.facebook.system",
       "name": "Facebook App Installer",
       "level": "recommended",
-      "impact": "Ninguno visible en las apps de Facebook.",
+      "impact": "None that you can see in Facebook's apps.",
       "tested": true
     },
     {
       "id": "com.google.android.apps.maps",
       "name": "Google Maps",
       "level": "optional",
-      "impact": "No habrá navegación ni mapas de Google.",
+      "impact": "There will be no Google navigation or maps.",
       "tested": true
     },
     {
       "id": "com.google.android.apps.photos",
-      "name": "Google Fotos",
+      "name": "Google Photos",
       "level": "manual",
-      "impact": "Las fotos nuevas dejan de respaldarse en la nube. Comprueba que haya otra galería.",
+      "impact": "New photos stop being backed up to the cloud. Make sure there is another gallery.",
       "tested": true
     },
     {
       "id": "com.google.android.apps.tachyon",
       "name": "Google Meet",
       "level": "manual",
-      "impact": "No se podrán recibir videollamadas de Meet.",
+      "impact": "You won't receive Meet video calls.",
       "tested": true
     },
     {
       "id": "com.google.android.apps.wellbeing",
-      "name": "Bienestar digital",
+      "name": "Digital Wellbeing",
       "level": "optional",
-      "impact": "Se pierden los límites de tiempo de uso.",
+      "impact": "App time limits are lost.",
       "tested": true
     },
     {
       "id": "com.google.android.calendar",
       "name": "Google Calendar",
       "level": "manual",
-      "impact": "No llegarán recordatorios del calendario.",
+      "impact": "You won't get calendar reminders.",
       "tested": true
     },
     {
       "id": "com.google.android.feedback",
-      "name": "Comentarios de Google",
+      "name": "Google Feedback",
       "level": "recommended",
-      "impact": "No se enviarán informes de fallos a Google.",
+      "impact": "Crash reports won't be sent to Google.",
       "tested": true
     },
     {
       "id": "com.google.android.gm",
       "name": "Gmail",
       "level": "manual",
-      "impact": "No llegarán avisos de correo.",
+      "impact": "You won't get email notifications.",
       "tested": true
     },
     {
       "id": "com.google.android.googlequicksearchbox",
-      "name": "Google y Asistente",
+      "name": "Google and Assistant",
       "level": "manual",
-      "impact": "No funcionarán el Asistente ni el buscador de Google.",
+      "impact": "The Assistant and Google search won't work.",
       "tested": true
     },
     {
       "id": "com.google.android.music",
-      "name": "Google Play Música",
+      "name": "Google Play Music",
       "level": "recommended",
-      "impact": "Ninguno: el servicio ya no existe.",
+      "impact": "None: the service no longer exists.",
       "tested": true
     },
     {
       "id": "com.google.android.printservice.recommendation",
-      "name": "Recomendaciones de impresión",
+      "name": "Print recommendations",
       "level": "recommended",
-      "impact": "No se sugerirán complementos de impresoras.",
+      "impact": "Printer add-ons won't be suggested.",
       "tested": true
     },
     {
       "id": "com.google.android.projection.gearhead",
       "name": "Android Auto",
       "level": "manual",
-      "impact": "El teléfono no se conectará a la pantalla del carro.",
+      "impact": "The phone won't connect to the car's screen.",
       "tested": true
     },
     {
       "id": "com.google.android.videos",
       "name": "Google TV",
       "level": "recommended",
-      "impact": "No se podrán ver películas compradas en Google.",
+      "impact": "You won't be able to watch movies bought from Google.",
       "tested": true
     },
     {
       "id": "com.google.android.youtube",
       "name": "YouTube",
       "level": "optional",
-      "impact": "Los videos se abrirán en el navegador.",
+      "impact": "Videos will open in the browser.",
       "tested": true
     },
     {
       "id": "com.lenovo.lsf.user",
-      "name": "Cuenta Lenovo",
+      "name": "Lenovo account",
       "level": "recommended",
-      "impact": "No se podrá usar la cuenta Lenovo en el teléfono.",
+      "impact": "You won't be able to use a Lenovo account on the phone.",
       "tested": true
     },
     {
       "id": "com.lmi.motorola.rescuesecurity",
-      "name": "Asistencia remota (Motorola)",
+      "name": "Remote support (Motorola)",
       "level": "recommended",
-      "impact": "El soporte de Motorola no podrá conectarse al teléfono.",
+      "impact": "Motorola support won't be able to connect to the phone.",
       "tested": true
     },
     {
       "id": "com.miui.analytics",
-      "name": "Analítica de Xiaomi",
+      "name": "Xiaomi analytics",
       "level": "optional",
-      "impact": "Se espera que ninguno.",
+      "impact": "None expected.",
       "tested": false
     },
     {
       "id": "com.miui.msa.global",
-      "name": "Servicio de anuncios de Xiaomi",
+      "name": "Xiaomi ad service",
       "level": "optional",
-      "impact": "Se espera menos publicidad en las apps de Xiaomi.",
+      "impact": "Fewer ads expected in Xiaomi's apps.",
       "tested": false
     },
     {
       "id": "com.miui.yellowpage",
-      "name": "Páginas amarillas de Xiaomi",
+      "name": "Xiaomi yellow pages",
       "level": "optional",
-      "impact": "Podría no identificar números de empresas.",
+      "impact": "It might not identify business numbers.",
       "tested": false
     },
     {
       "id": "com.motorola.bach.modemstats",
-      "name": "Estadísticas del módem (Motorola)",
+      "name": "Modem statistics (Motorola)",
       "level": "recommended",
-      "impact": "Ninguno en el uso diario.",
+      "impact": "None in daily use.",
       "tested": true
     },
     {
       "id": "com.motorola.brapps",
-      "name": "Apps sugeridas (Motorola)",
+      "name": "Suggested apps (Motorola)",
       "level": "recommended",
-      "impact": "Ninguno en el uso diario.",
+      "impact": "None in daily use.",
       "tested": true
     },
     {
       "id": "com.motorola.bug2go",
-      "name": "Informes de fallos (Motorola)",
+      "name": "Bug reports (Motorola)",
       "level": "recommended",
-      "impact": "No se enviarán informes a Motorola.",
+      "impact": "Reports won't be sent to Motorola.",
       "tested": true
     },
     {
       "id": "com.motorola.ccc.notification",
-      "name": "Notificaciones de Motorola",
+      "name": "Motorola notifications",
       "level": "recommended",
-      "impact": "No llegarán promociones ni consejos de Motorola.",
+      "impact": "You won't get Motorola promotions or tips.",
       "tested": true
     },
     {
       "id": "com.motorola.demo",
-      "name": "Modo demostración (Motorola)",
+      "name": "Demo mode (Motorola)",
       "level": "recommended",
-      "impact": "Ninguno: es para tiendas.",
+      "impact": "None: it is meant for stores.",
       "tested": true
     },
     {
       "id": "com.motorola.genie",
-      "name": "Ayuda del dispositivo (Motorola)",
+      "name": "Device help (Motorola)",
       "level": "recommended",
-      "impact": "Ninguno en el uso diario.",
+      "impact": "None in daily use.",
       "tested": true
     },
     {
       "id": "com.motorola.help",
-      "name": "Ayuda de Motorola",
+      "name": "Motorola help",
       "level": "recommended",
-      "impact": "Ninguno en el uso diario.",
+      "impact": "None in daily use.",
       "tested": true
     },
     {
       "id": "com.motorola.motocare",
       "name": "Moto Care",
       "level": "recommended",
-      "impact": "No habrá diagnóstico ni soporte de Motorola.",
+      "impact": "There will be no Motorola diagnostics or support.",
       "tested": true
     },
     {
       "id": "com.motorola.motocare.internal",
-      "name": "Moto Care (servicio)",
+      "name": "Moto Care (service)",
       "level": "recommended",
-      "impact": "No habrá diagnóstico ni soporte de Motorola.",
+      "impact": "There will be no Motorola diagnostics or support.",
       "tested": true
     },
     {
       "id": "com.xiaomi.glgm",
-      "name": "Juegos de Xiaomi",
+      "name": "Xiaomi games",
       "level": "optional",
-      "impact": "No se podrá abrir la tienda de juegos.",
+      "impact": "You won't be able to open the games store.",
       "tested": false
     }
   ]
