@@ -17,6 +17,7 @@ import customtkinter as ctk
 
 from . import i18n, settings
 from .adb import Adb, AdbError, find_adb
+from .advice import Advice, disclaimer, recommend
 from .diagnosis import BAD, GOOD, LEVEL_NAMES, WARN, Finding, diagnose
 from .facts import Facts, collect
 from .i18n import N_, t
@@ -239,7 +240,7 @@ class Window:
         self.profile.set(t(PROFILE_NAMES[profile]))
         if measuring:
             self.measuring.select()
-        self._show_findings(diagnose(self.facts) if self.facts else [])
+        self._show_findings(diagnose(self.facts) if self.facts else [], recommend(self.facts) if self.facts else [])
         self._show_phone()
         if any(self.actions):
             self.replan(keep_selection=True)
@@ -348,7 +349,7 @@ class Window:
         def done(result: tuple[Adb, Facts, list[list[Action]]]) -> None:
             self.adb, self.facts, self.actions = result
             self._show_phone()
-            self._show_findings(diagnose(self.facts))
+            self._show_findings(diagnose(self.facts), recommend(self.facts))
             self._open_tab(0)
 
         self._work(t("Examining the phone"), job, done)
@@ -640,7 +641,7 @@ class Window:
         self.tabs.set(names[self.tab])
         self.hint.configure(text=t("Select what you want to change. You confirm at the end."))
 
-    def _show_findings(self, findings: list[Finding]) -> None:
+    def _show_findings(self, findings: list[Finding], advice: list[Advice] | None = None) -> None:
         for child in self.findings.winfo_children():
             child.destroy()
         self._label(self.findings, t("Diagnosis"), 17, True).pack(anchor="w", padx=10, pady=(10, 4))
@@ -659,6 +660,16 @@ class Window:
             if finding.detail:
                 detail = self._label(card, finding.detail, 12, color=SOFT, wraplength=185)
                 detail.pack(anchor="w", padx=14, pady=(2, 12))
+        if not advice:
+            return
+        self._label(self.findings, t("Recommendations"), 17, True).pack(anchor="w", padx=10, pady=(14, 4))
+        for item in advice:
+            card = ctk.CTkFrame(self.findings, fg_color=BG, corner_radius=14)
+            card.pack(fill="x", padx=4, pady=5)
+            self._label(card, item.title, 13, True, wraplength=185).pack(anchor="w", padx=14, pady=(10, 0))
+            self._label(card, item.detail, 12, color=SOFT, wraplength=185).pack(anchor="w", padx=14, pady=(2, 12))
+        note = self._label(self.findings, disclaimer(), 11, color=SOFT, wraplength=205)
+        note.pack(anchor="w", padx=10, pady=(4, 10))
 
     def _color_log(self) -> None:
         dark = ctk.get_appearance_mode() == "Dark"

@@ -29,6 +29,7 @@ Disponible en **español e inglés**. [Añade tu idioma](docs/es/traducir.md) co
 ## Qué hace
 
 1. **Diagnostica:** almacenamiento, RAM, batería, parches de seguridad y qué ocupa la memoria.
+   También da **recomendaciones generales**, como cambiar una batería muy usada o liberar espacio. Son solo una guía: si tienes dudas, lo mejor es llevar el teléfono a una persona experta.
 2. **Propone:** apps de fábrica prescindibles, apps que casi no usas y ajustes. Explica el efecto de cada cambio.
 3. **Tú eliges:** nada se cambia sin tu confirmación.
 4. **Lo aplica:** antes de tocar nada, guarda cómo deshacerlo. Ves en qué paso va y cuándo terminó.

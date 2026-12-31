@@ -176,3 +176,20 @@ def test_examinar_no_mide_la_memoria_por_proceso(window, phone):
     wait(window)
     assert "dumpsys meminfo" not in phone.log
     assert "dumpsys usagestats" in phone.log
+
+
+def _texts(widget):
+    found = []
+    for child in widget.winfo_children():
+        if isinstance(child, ctk.CTkLabel):
+            found.append(child.cget("text"))
+        found += _texts(child)
+    return found
+
+
+def test_muestra_recomendaciones_con_aviso(window, phone):
+    window.examine()
+    wait(window)
+    texts = _texts(window.findings)
+    assert "Recomendaciones" in texts and "Considera cambiar la batería" in texts
+    assert any("persona experta" in text for text in texts)

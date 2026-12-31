@@ -26,6 +26,7 @@ from typing import Any
 
 from . import __version__
 from .adb import Adb, AdbError, DeviceLost, find_adb
+from .advice import disclaimer, recommend
 from .diagnosis import diagnose, gigabytes
 from .facts import Facts, collect
 from .plan import PROFILES, Action, app_actions, as_uninstall, tuning_actions
@@ -126,6 +127,7 @@ def examine_phone(serial: str | None = None) -> dict[str, Any]:
     """Diagnóstico del teléfono. Solo lee."""
     adb = _connect(serial)
     facts = collect(adb, processes=False)
+    advice = recommend(facts)
     return {
         "serial": adb.serial,
         "phone": f"{facts.brand} {facts.model}".strip(),
@@ -139,6 +141,8 @@ def examine_phone(serial: str | None = None) -> dict[str, Any]:
         "enabled_apps": len(facts.enabled),
         "apps_installed_by_the_person": len(facts.third_party),
         "findings": [{"level": f.level, "title": f.title, "detail": f.detail} for f in diagnose(facts)],
+        "recommendations": [{"title": a.title, "detail": a.detail} for a in advice],
+        "recommendations_note": disclaimer() if advice else None,
         "changed_anything": False,
     }
 

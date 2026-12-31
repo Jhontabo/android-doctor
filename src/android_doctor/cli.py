@@ -7,6 +7,7 @@ import sys
 
 from . import __version__, i18n, ui
 from .adb import Adb, AdbError, DeviceLost, find_adb
+from .advice import recommend
 from .diagnosis import diagnose
 from .facts import Facts, collect
 from .i18n import t
@@ -25,6 +26,7 @@ def _examine(adb: Adb) -> Facts:
     print(t("Examining the phone. I only read, I don't change anything..."))
     facts = collect(adb)
     ui.show_diagnosis(facts, diagnose(facts))
+    ui.show_advice(recommend(facts))
     return facts
 
 

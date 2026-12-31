@@ -6,6 +6,7 @@ import os
 import re
 import sys
 
+from .advice import Advice, disclaimer
 from .diagnosis import BAD, GOOD, WARN, Finding
 from .facts import Facts
 from .i18n import t
@@ -47,6 +48,16 @@ def show_diagnosis(facts: Facts, findings: list[Finding]) -> None:
         print("\n" + t("Using the most memory now:"))
         for name, size in facts.top_memory[:5]:
             print(f"      {size // 1024:>4} MB  {name}")
+
+
+def show_advice(advice: list[Advice]) -> None:
+    if not advice:
+        return
+    heading(t("Recommendations"))
+    for item in advice:
+        print(f"{color('->', '36')} {item.title}")
+        print(f"      {item.detail}")
+    print("\n" + disclaimer())
 
 
 def parse_selection(text: str, total: int) -> set[int]:
