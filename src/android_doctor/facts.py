@@ -78,8 +78,12 @@ def _packages(adb: Adb, flag: str) -> set[str]:
 
 
 def collect(
-    adb: Adb, detailed: bool = True, progress: Callable[[float, str], None] = lambda fraction, text: None
+    adb: Adb,
+    detailed: bool = True,
+    progress: Callable[[float, str], None] = lambda fraction, text: None,
+    processes: bool = True,
 ) -> Facts:
+    """Lee el teléfono. `processes=False` omite `dumpsys meminfo`, que tarda varios segundos."""
     progress(0.05, t("Reading memory, storage, and battery"))
     memory = parsers.meminfo(adb.shell("cat /proc/meminfo"))
     storage = parsers.df(adb.shell("df -k /data"))
@@ -107,6 +111,7 @@ def collect(
         facts.in_use, facts.launcher = packages_in_use(adb)
         progress(0.5, t("Checking when you last used each app"))
         facts.usage = parsers.usage(adb.shell("dumpsys usagestats", timeout=60))
+    if detailed and processes:
         progress(0.7, t("Measuring what is using memory"))
         facts.top_memory = parsers.memory_by_process(adb.shell("dumpsys meminfo", timeout=60))
     return facts

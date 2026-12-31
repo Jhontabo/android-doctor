@@ -168,3 +168,11 @@ def test_tras_un_corte_al_aplicar_hay_que_examinar_de_nuevo(window, phone):
     assert "Deshacer" in window.detail.cget("text")
     assert window.chosen == []
     assert window.apply_button.cget("state") == "disabled"
+
+
+def test_examinar_no_mide_la_memoria_por_proceso(window, phone):
+    """`dumpsys meminfo` tarda varios segundos y la ventana no lo muestra."""
+    window.examine()
+    wait(window)
+    assert "dumpsys meminfo" not in phone.log
+    assert "dumpsys usagestats" in phone.log
