@@ -38,7 +38,8 @@ def build() -> None:
         current = ' aria-current="page"'
         links = "".join(
             f'<a href="{root}{folder[other]}index.html" lang="{other}"{current if other == code else ""}>'
-            f'{escape(languages[other]["language"])}</a>'
+            f'<span class="long">{escape(languages[other]["language"])}</span>'
+            f'<span class="short" aria-hidden="true">{other.upper()}</span></a>'
             for other in languages
         )
         alternates = "".join(
