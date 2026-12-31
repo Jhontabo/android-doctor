@@ -18,6 +18,7 @@ Available in **English and Spanish**. [Add your language](docs/translating.md) w
 - [Preparing the phone](#preparing-the-phone)
 - [Using the window](#using-the-window)
 - [Using the command line](#using-the-command-line)
+- [Using it with AI agents](#using-it-with-ai-agents)
 - [Profiles](#profiles)
 - [Languages](#languages)
 - [Safety](#safety)
@@ -117,6 +118,30 @@ Options for `optimize`:
 | `--uninstall` | Uninstalls your apps instead of disabling them. **This deletes their data** |
 
 If several phones are connected, add `--serial`. If the command is not found, use `python -m android_doctor`.
+
+## Using it with AI agents
+
+Claude Code, Codex, and other agents can use Android Doctor through its MCP server: you ask in plain words, the agent examines the phone, suggests changes, and applies **only what you approve**. Every change takes two steps, a plan with a confirmation code and then the change, and is saved so you can undo it.
+
+**Claude Code plugin** (server and skill together). It needs [uv](https://docs.astral.sh/uv/) and `adb`. Inside Claude Code, run:
+
+```text
+/plugin install android-doctor --marketplace Jhontabo/android-doctor
+```
+
+On versions older than 2.1.275, use `/plugin marketplace add Jhontabo/android-doctor` and then `/plugin install android-doctor@android-doctor`.
+
+**Any agent, with pip:**
+
+```sh
+pip install "android-doctor[mcp] @ git+https://github.com/Jhontabo/android-doctor"
+claude mcp add --scope user android-doctor -- android-doctor mcp   # Claude Code
+codex mcp add android-doctor -- android-doctor mcp                 # Codex
+```
+
+The skill in [`plugins/android-doctor/skills/android-doctor`](plugins/android-doctor/skills/android-doctor/SKILL.md) teaches the agent the safe flow. Without the plugin, copy that folder to `~/.claude/skills/` for Claude Code, or to `~/.agents/skills/` for Codex.
+
+Then try: *"Examine my phone and tell me what I can remove."* See [AI agents](docs/agents.md) for the tools and how they stay safe.
 
 ## Profiles
 

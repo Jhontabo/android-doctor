@@ -18,6 +18,7 @@ Disponible en **español e inglés**. [Añade tu idioma](docs/es/traducir.md) co
 - [Preparar el teléfono](#preparar-el-teléfono)
 - [Usar la ventana](#usar-la-ventana)
 - [Usar la terminal](#usar-la-terminal)
+- [Usarlo con agentes de IA](#usarlo-con-agentes-de-ia)
 - [Perfiles](#perfiles)
 - [Idiomas](#idiomas)
 - [Seguridad](#seguridad)
@@ -118,6 +119,30 @@ Opciones de `optimizar`:
 | `--desinstalar` | Desinstala tus apps en vez de desactivarlas. **Borra sus datos** |
 
 Con varios teléfonos conectados, añade `--serial`. Si el comando no aparece, usa `python -m android_doctor`.
+
+## Usarlo con agentes de IA
+
+Claude Code, Codex y otros agentes pueden usar Android Doctor con su servidor MCP: le pides en palabras normales, el agente examina el teléfono, sugiere cambios y aplica **solo lo que tú apruebes**. Cada cambio va en dos pasos, un plan con un código de confirmación y luego el cambio, y queda guardado para poder deshacerlo.
+
+**Plugin de Claude Code** (servidor y skill juntos). Necesita [uv](https://docs.astral.sh/uv/) y `adb`. Dentro de Claude Code, escribe:
+
+```text
+/plugin install android-doctor --marketplace Jhontabo/android-doctor
+```
+
+En versiones anteriores a la 2.1.275, usa `/plugin marketplace add Jhontabo/android-doctor` y luego `/plugin install android-doctor@android-doctor`.
+
+**Cualquier agente, con pip:**
+
+```sh
+pip install "android-doctor[mcp] @ git+https://github.com/Jhontabo/android-doctor"
+claude mcp add --scope user android-doctor -- android-doctor --lang es mcp   # Claude Code
+codex mcp add android-doctor -- android-doctor --lang es mcp                 # Codex
+```
+
+El skill en [`plugins/android-doctor/skills/android-doctor`](plugins/android-doctor/skills/android-doctor/SKILL.md) le enseña al agente el flujo seguro. Sin el plugin, copia esa carpeta a `~/.claude/skills/` para Claude Code, o a `~/.agents/skills/` para Codex.
+
+Luego prueba: *"Examina mi teléfono y dime qué puedo quitar."* En [Agentes de IA](docs/es/agentes.md) están las herramientas y cómo se mantiene seguro.
 
 ## Perfiles
 
