@@ -2,7 +2,7 @@
 
 [English](../architecture.md)
 
-El motor y la terminal son Python puro, sin dependencias. La ventana usa [CustomTkinter](https://customtkinter.tomschimansky.com/). Cada módulo tiene una sola tarea:
+El motor y la terminal son Python puro, sin dependencias. La ventana usa [CustomTkinter](https://customtkinter.tomschimansky.com/), y el servidor para agentes de IA usa el [SDK oficial de MCP](https://github.com/modelcontextprotocol/python-sdk). Los dos son opcionales. Cada módulo tiene una sola tarea:
 
 | Módulo | Tarea |
 |---|---|
@@ -17,6 +17,8 @@ El motor y la terminal son Python puro, sin dependencias. La ventana usa [Custom
 | `i18n.py`, `settings.py` | Idiomas y preferencias |
 | `gui.py` | Ventana. Consulta el teléfono en otro hilo |
 | `ui.py`, `cli.py` | Terminal y comandos |
+| `agent.py` | Los mismos pasos para agentes de IA, sin preguntas por teclado. Los cambios piden un código de confirmación |
+| `mcp_server.py` | Publica `agent.py` como servidor MCP. Ver [Agentes de IA](agentes.md) |
 
 ## Decisiones
 
