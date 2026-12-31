@@ -12,7 +12,7 @@ from .facts import Facts, collect
 from .i18n import t
 from .measure import Measurement, compare, measure
 from .plan import PROFILES, Action, app_actions, as_uninstall, tuning_actions
-from .session import FAILED, Session
+from .session import DONE, Session
 
 
 def _connect(args: argparse.Namespace) -> Adb:
@@ -94,7 +94,7 @@ def cmd_optimize(args: argparse.Namespace) -> int:
     except DeviceLost as exc:
         print(f"\n{exc}\n" + t("You can revert what was applied so far with: android-doctor undo"))
         return 2
-    failed = sum(a.status == FAILED for a in actions)
+    failed = sum(a.status != DONE for a in actions)  # también los que no respondieron a tiempo
     print("\n" + t("Changes applied: {done}. Failed: {failed}.", done=len(actions) - failed, failed=failed))
 
     if before:

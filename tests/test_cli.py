@@ -91,3 +91,18 @@ def test_lee_la_sesion_aunque_la_guarden_con_bom(run, phone):
     data = (folder / "sesion.json").read_text(encoding="utf-8")
     (folder / "sesion.json").write_text(data, encoding="utf-8-sig")  # como el Bloc de notas
     assert len(Session.load(folder).undoable) > 0
+
+
+def test_cuenta_como_fallo_lo_que_no_respondio(run, phone, monkeypatch, capsys):
+    from android_doctor.adb import NoAnswer
+
+    original = phone.shell
+
+    def shell(command, **kwargs):
+        if command.startswith("pm disable-user") and "com.facebook.services" in command:
+            raise NoAnswer("sin respuesta")
+        return original(command, **kwargs)
+
+    monkeypatch.setattr(phone, "shell", shell)
+    assert run(["optimizar"], ["", "", "", "si"]) == 2
+    assert "Fallidos: 1." in capsys.readouterr().out
