@@ -26,6 +26,10 @@ class DeviceLost(AdbError):
     """El teléfono se desconectó y no volvió a tiempo."""
 
 
+class NoAnswer(AdbError):
+    """Se agotó la espera. El comando pudo terminar en el teléfono de todos modos."""
+
+
 @dataclass(frozen=True)
 class Device:
     serial: str
@@ -95,7 +99,7 @@ class Adb:
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         except subprocess.TimeoutExpired as exc:
-            raise AdbError(t("The phone did not respond within {seconds} seconds.", seconds=f"{timeout:g}")) from exc
+            raise NoAnswer(t("The phone did not respond within {seconds} seconds.", seconds=f"{timeout:g}")) from exc
         except OSError as exc:
             raise AdbError(t("I could not run adb: {error}", error=exc)) from exc
 

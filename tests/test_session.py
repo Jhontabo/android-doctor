@@ -1,9 +1,9 @@
 import pytest
 
-from android_doctor.adb import AdbError, DeviceLost
+from android_doctor.adb import AdbError, DeviceLost, NoAnswer
 from android_doctor.facts import collect
 from android_doctor.plan import app_actions, tuning_actions
-from android_doctor.session import DONE, FAILED, Session
+from android_doctor.session import DONE, FAILED, RUNNING, Session
 
 
 def quiet(action, error):
@@ -74,3 +74,44 @@ def test_guiones(phone):
     assert "settings put global window_animation_scale 1.0" in undo
     assert "settings delete global animator_duration_scale" in undo
     assert (session.folder / "undo.ps1").read_bytes().startswith(b"\xef\xbb\xbf")
+
+
+def test_si_no_responde_a_tiempo_se_puede_deshacer(phone, monkeypatch):
+    """El teléfono pudo aplicar el cambio aunque adb se cansara de esperar."""
+    before = phone.snapshot()
+    session = make_session(phone)
+    original = phone.shell
+
+    def shell(command, **kwargs):
+        output = original(command, **kwargs)
+        if command.startswith("pm disable-user") and "com.facebook.services" in command:
+            raise NoAnswer("sin respuesta")
+        return output
+
+    monkeypatch.setattr(phone, "shell", shell)
+    errors = []
+    session.apply(phone, lambda action, error: errors.append(error))
+    assert "sin respuesta" in errors
+    saved = Session.load(session.folder)
+    statuses = {a.package: a.status for a in saved.actions if a.kind == "disable"}
+    assert statuses["com.facebook.services"] == RUNNING
+    assert statuses["com.motorola.help"] == DONE, "los demás cambios siguen"
+    assert "com.facebook.services" in {a.package for a in saved.undoable}
+    monkeypatch.setattr(phone, "shell", original)
+    saved.undo(phone, quiet)
+    assert phone.snapshot() == before
+
+
+def test_si_no_responde_al_deshacer_queda_pendiente(phone, monkeypatch):
+    session = make_session(phone)
+    session.apply(phone, quiet)
+    original = phone.shell
+
+    def shell(command, **kwargs):
+        if command.startswith("pm enable") and "com.facebook.services" in command:
+            raise NoAnswer("sin respuesta")
+        return original(command, **kwargs)
+
+    monkeypatch.setattr(phone, "shell", shell)
+    session.undo(phone, quiet)
+    assert [a.package for a in Session.load(session.folder).undoable] == ["com.facebook.services"]

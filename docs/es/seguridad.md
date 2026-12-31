@@ -15,6 +15,7 @@
 ## Si algo falla
 
 - **Se cortó el cable:** reconecta y ejecuta `android-doctor deshacer`. El cambio que quedó a medias también se revierte.
+- **El teléfono no respondió a tiempo:** ese cambio pudo aplicarse igual, así que `android-doctor deshacer` también lo revierte.
 - **No tienes la herramienta a mano:** ejecuta `undo.ps1` o `undo.sh`, en `~/.android-doctor/sesiones/<sesión>/`. Solo necesitan `adb`.
 - **Activar una sola app:** `adb shell pm enable --user 0 nombre.del.paquete`
 

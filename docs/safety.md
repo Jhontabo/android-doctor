@@ -15,6 +15,7 @@
 ## If something goes wrong
 
 - **The cable was disconnected:** reconnect it and run `android-doctor undo`. The change in progress is reverted too.
+- **The phone did not answer in time:** that change may have been applied anyway, so `android-doctor undo` reverts it too.
 - **You don't have the tool at hand:** run `undo.ps1` or `undo.sh`, in `~/.android-doctor/sesiones/<session>/`. They only need `adb`.
 - **To enable a single app:** `adb shell pm enable --user 0 package.name`
 

@@ -22,7 +22,7 @@ from .facts import Facts, collect
 from .i18n import N_, t
 from .measure import VERDICT_NAMES, compare, measure
 from .plan import PROFILE_NAMES, PROFILES, Action, app_actions, tuning_actions
-from .session import FAILED, Session
+from .session import DONE, Session
 
 # Cada color es (claro, oscuro).
 BG = ("#f2f2f7", "#101012")
@@ -416,7 +416,7 @@ class Window:
                     progress=lambda f: progress(end + f * (1 - end), f"{t('Measuring after.')} {warning}"),
                 )
                 rows = compare(before, after)
-            return sum(a.status == FAILED for a in chosen), rows
+            return sum(a.status != DONE for a in chosen), rows  # también los que no respondieron a tiempo
 
         def done(result: tuple[int, list]) -> None:
             failed, rows = result

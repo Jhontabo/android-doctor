@@ -13,7 +13,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from .adb import Adb, AdbError, DeviceLost
+from .adb import Adb, AdbError, DeviceLost, NoAnswer
 from .i18n import t
 from .plan import Action
 from .settings import home
@@ -110,7 +110,12 @@ class Session:
             starting(action)
             action.status = RUNNING
             self.save()
-            error = _run(adb, action, action.apply)
+            try:
+                error = _run(adb, action, action.apply)
+            except NoAnswer as exc:
+                # No se sabe si llegó a aplicarse: queda 'en curso' para que se pueda deshacer.
+                report(action, str(exc))
+                continue
             action.status = FAILED if error else DONE
             self.save()
             report(action, error)
@@ -122,7 +127,10 @@ class Session:
             raise AdbError(t("This session belongs to another phone. Connect the one you optimized."))
         for action in self.undoable:
             starting(action)
-            error = _run(adb, action, action.undo or "", undoing=True)
+            try:
+                error = _run(adb, action, action.undo or "", undoing=True)
+            except NoAnswer as exc:
+                error = str(exc)  # sigue pendiente de deshacer
             if not error:
                 action.status = UNDONE
                 self.save()
@@ -132,13 +140,13 @@ class Session:
 def _run(adb: Adb, action: Action, command: str, undoing: bool = False) -> str:
     """Ejecuta un cambio y comprueba el resultado. Devuelve el error, o ''.
 
-    Una desconexión definitiva (DeviceLost) se propaga: el cambio queda 'en
-    curso' y se podrá deshacer.
+    Una desconexión definitiva (DeviceLost) o una espera agotada (NoAnswer) se
+    propagan: el cambio pudo aplicarse, así que queda 'en curso' y se podrá deshacer.
     """
     timeout = 180 if action.kind == "cache" else 60
     try:
         output = adb.shell(f"{command} 2>&1", timeout=timeout, check=True)
-    except DeviceLost:
+    except (DeviceLost, NoAnswer):
         raise
     except AdbError as exc:
         return str(exc)
