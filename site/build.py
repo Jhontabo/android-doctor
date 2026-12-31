@@ -53,6 +53,7 @@ def build() -> None:
             "download": f"{REPO}/releases/download/v{version()}/AndroidDoctor.exe",
             "readme": f"{REPO}/blob/main/README.es.md" if code == "es" else f"{REPO}#readme",
             "translating": f"{REPO}/blob/main/docs/{'es/traducir' if code == 'es' else 'translating'}.md",
+            "agents_guide": f"{REPO}/blob/main/docs/{'es/agentes' if code == 'es' else 'agents'}.md",
         }
         target = OUT / folder[code]
         target.mkdir(exist_ok=True)
