@@ -1,0 +1,15 @@
+name: Algo falló
+description: Un error de la herramienta o un problema en el teléfono
+labels: [bug]
+body:
+  - type: input
+    id: phone
+    attributes: { label: Modelo y versión de Android, placeholder: "Moto G8 Play, Android 10" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: Qué hiciste y qué pasó, description: Copia el comando y el mensaje. Quita números de serie y datos personales. }
+    validations: { required: true }
+  - type: dropdown
+    id: undo
+    attributes: { label: "¿Funcionó `android-doctor deshacer`?", options: [No lo probé, Sí, No] }
