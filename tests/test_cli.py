@@ -22,6 +22,7 @@ def test_diagnosticar_no_cambia_nada(run, phone, capsys):
     assert run(["diagnosticar"]) == 0
     assert phone.snapshot() == before
     assert "Almacenamiento casi lleno" in capsys.readouterr().out
+    assert "dumpsys meminfo" in phone.log  # la terminal sí muestra qué usa más memoria
 
 
 def test_flujo_completo_y_deshacer(run, phone, capsys):

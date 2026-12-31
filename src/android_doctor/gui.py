@@ -340,7 +340,8 @@ class Window:
         def job(progress: Progress) -> tuple[Adb, Facts, list[list[Action]]]:
             progress(0.02, t("Looking for the phone"))
             adb = self.connector()
-            facts = collect(adb, progress=progress)
+            # La ventana no muestra qué procesos usan más memoria: no vale la pena esperar a medirlo.
+            facts = collect(adb, progress=progress, processes=False)
             progress(0.9, t("Preparing the suggestions"))
             return adb, facts, self._plan(adb, facts, profile)
 
