@@ -7,6 +7,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # sin pantalla, también en CI
 QtWidgets = pytest.importorskip("PySide6.QtWidgets")
 QtCore = pytest.importorskip("PySide6.QtCore")
+QtGui = pytest.importorskip("PySide6.QtGui")
 
 from android_doctor import gui, settings  # noqa: E402
 from android_doctor.adb import AdbError  # noqa: E402
@@ -113,14 +114,11 @@ def test_un_error_se_muestra_y_la_ventana_sigue_viva(window):
     assert window.again.isVisibleTo(window) and window.examine_button.isEnabled()
 
 
-def test_cambiar_de_perfil_rehace_la_propuesta(window):
+def test_la_ventana_propone_solo_lo_general(window):
     window.examine()
     pump(window)
-    before = len(window.chosen)
-    window.profile.set_index(list(gui.PROFILE_NAMES).index("senior"))
-    window.replan()
-    pump(window)
-    assert len(window.chosen) == before + 2  # letra e iconos
+    assert window.chosen
+    assert not [a for a in window.actions[2] if "font_scale" in a.apply or a.kind == "density"]
 
 
 def test_marcar_una_fila_cambia_el_total(window):
@@ -265,3 +263,19 @@ def test_un_hilo_que_termina_tras_cerrar_la_ventana_no_falla(app, phone):
     bridge.deleteLater()
     app.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)  # los borra ya, como al cerrar el programa
     window._post(lambda: None)  # el monitor avisa por última vez: no debe lanzar nada
+
+
+def test_la_pestana_marcada_cabe_entera(window):
+    window.examine()
+    pump(window)
+    window._open(gui.OPTIMIZE)
+    window.show()
+    for number, button in enumerate(window.tabs.group.buttons()):
+        button.click()
+        QtWidgets.QApplication.processEvents()
+        assert window.tabs.index == number
+        bold = button.font()
+        bold.setPixelSize(12)
+        bold.setBold(True)
+        needed = QtGui.QFontMetrics(bold).horizontalAdvance(button.text())
+        assert button.width() >= needed + 24, button.text()  # 12 px de margen a cada lado

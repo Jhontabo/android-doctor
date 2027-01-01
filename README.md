@@ -33,7 +33,7 @@ Available in **English and Spanish**. [Add your language](docs/translating.md) w
 2. **Suggests** preinstalled apps you can do without, apps you rarely use, and settings to change. It explains the effect of each one.
 3. **Lets you choose.** Nothing changes until you confirm.
 4. **Applies the changes.** It saves how to undo them first, then shows each step and tells you when it is done.
-5. **Measures, if you want.** It compares before and after, and warns you if something got worse.
+5. **Measures, if you want.** In the terminal, with `--measure`, it compares before and after, and warns you if something got worse.
 6. **Shows live values.** The live monitor updates the battery, temperature, CPU, RAM, storage, network, and the open app every 2 seconds. It only reads.
 
 ## Screenshots
@@ -153,6 +153,8 @@ The skill in [`plugins/android-doctor/skills/android-doctor`](plugins/android-do
 Then try: *"Examine my phone and tell me what I can remove."* See [AI agents](docs/agents.md) for the tools and how they stay safe.
 
 ## Profiles
+
+The window always uses **Balanced**, to keep it simple. In the terminal, choose one with `--profile`.
 
 | Profile | What it does |
 |---|---|
