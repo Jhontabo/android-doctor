@@ -665,7 +665,10 @@ class Window(QWidget):
     # --- Trabajo en segundo plano ------------------------------------------
 
     def _post(self, function: Callable[..., None], *args: Any) -> None:
-        self.bridge.call.emit(lambda: function(*args))
+        try:
+            self.bridge.call.emit(lambda: function(*args))
+        except RuntimeError:
+            pass  # la ventana ya se cerró: el hilo del monitor termina solo, sin nadie a quien avisar
 
     def _work(self, title: str, job: Callable[[Progress], Any], done: Callable[[Any], None]) -> None:
         self.stop_monitor(restore=False)

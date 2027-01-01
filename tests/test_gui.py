@@ -6,6 +6,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # sin pantalla, también en CI
 QtWidgets = pytest.importorskip("PySide6.QtWidgets")
+QtCore = pytest.importorskip("PySide6.QtCore")
 
 from android_doctor import gui, settings  # noqa: E402
 from android_doctor.adb import AdbError  # noqa: E402
@@ -199,7 +200,7 @@ def test_examinar_no_mide_la_memoria_por_proceso(window, phone):
     window.examine()
     pump(window)
     assert "dumpsys meminfo" not in phone.log
-    assert "dumpsys usagestats" in phone.log
+    assert any(command.startswith("dumpsys usagestats") for command in phone.log)
 
 
 def test_el_inicio_resume_el_telefono(window):
@@ -255,3 +256,12 @@ def test_monitor_en_vivo(window, phone, monkeypatch):
 def test_tarjetas_del_inicio_sin_datos_opcionales():
     cards = gui.stat_cards(gui.Facts(android="12", ram_total=8 * 1024 * 1024))
     assert [card[0] for card in cards] == ["Memoria RAM", "Seguridad"]
+
+
+def test_un_hilo_que_termina_tras_cerrar_la_ventana_no_falla(app, phone):
+    window = gui.Window(connector=lambda: phone)
+    bridge = window.bridge
+    window.deleteLater()
+    bridge.deleteLater()
+    app.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)  # los borra ya, como al cerrar el programa
+    window._post(lambda: None)  # el monitor avisa por última vez: no debe lanzar nada
