@@ -51,24 +51,6 @@ class DemoPhone(FakePhone):
         text = re.sub(r"MemAvailable: +\d+", f"MemAvailable:     {available}", text)
         return text.replace("temperature: 314", f"temperature: {temperature}")
 
-    def _monitor(self):
-        """Valores que suben y bajan sin patrón, para que las gráficas del pantallazo se vean vivas."""
-        n = self.readings
-        self.readings += 1
-        noise = random.Random(n)  # siempre los mismos valores: los pantallazos no cambian entre corridas
-        wave = math.sin(n / 6) + 0.4 * math.sin(n / 1.9)
-        self.busy = getattr(self, "busy", 1000) + round(24 + 10 * wave + noise.uniform(-6, 6))
-        self.idle = getattr(self, "idle", 9000) + 70
-        self.down = getattr(self, "down", 5000) + round(150000 * (1.4 + wave) + noise.uniform(0, 80000))
-        self.up = getattr(self, "up", 700) + round(15000 * (1.2 + math.cos(n / 5)) + noise.uniform(0, 5000))
-        available = round(730076 + 50000 * math.sin(n / 9) + noise.uniform(-8000, 8000))
-        temperature = round(310 + n / 8 + noise.uniform(-1, 1))
-        text = super()._monitor()
-        text = re.sub(r"cpu  \d+ 0 0 \d+", f"cpu  {self.busy} 0 0 {self.idle}", text)
-        text = re.sub(r"wlan0: \d+ (.*?) \d+ 5", rf"wlan0: {self.down} \1 {self.up} 5", text)
-        text = re.sub(r"MemAvailable: +\d+", f"MemAvailable:     {available}", text)
-        return text.replace("temperature: 314", f"temperature: {temperature}")
-
     def _answer(self, command):
         if self._changes(command):
             time.sleep(0.35)  # para poder retratar el progreso
