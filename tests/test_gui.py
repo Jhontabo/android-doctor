@@ -199,7 +199,7 @@ def test_examinar_no_mide_la_memoria_por_proceso(window, phone):
     window.examine()
     pump(window)
     assert "dumpsys meminfo" not in phone.log
-    assert "dumpsys usagestats" in phone.log
+    assert any(command.startswith("dumpsys usagestats") for command in phone.log)
 
 
 def test_el_inicio_resume_el_telefono(window):

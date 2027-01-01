@@ -31,6 +31,7 @@ class DemoPhone(FakePhone):
         super().__init__()
         self.enabled |= set(APPS.split())
         self.enabled -= {"com.miui.analytics", "com.example.game"}
+        self.props["ro.product.model"] = "moto g(8) play"
 
     def _monitor(self):
         """Valores que suben y bajan sin patrón, para que las gráficas del pantallazo se vean vivas."""
@@ -51,8 +52,6 @@ class DemoPhone(FakePhone):
         return text.replace("temperature: 314", f"temperature: {temperature}")
 
     def _answer(self, command):
-        if command.startswith("getprop"):
-            return "motorola\nmoto g(8) play\n10\n2021-10-01\n"
         if self._changes(command):
             time.sleep(0.35)  # para poder retratar el progreso
         return super()._answer(command)

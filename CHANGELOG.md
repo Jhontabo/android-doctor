@@ -6,6 +6,7 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Examining the phone now takes 3 calls to adb instead of 17, and the app usage history is filtered on the phone, so only the lines that matter travel over USB. The results are the same.
 - New window made with Qt (PySide6): a side menu with Home, Optimize, and Live monitor; a home screen that sums up storage, memory, battery, and security; charts in the live monitor; a progress ring; and a confirmation sheet. It follows the system's light or dark theme and keeps every function of the old window. Install it with `pip install "android-doctor[ventana]"`, which now brings `PySide6-Essentials` instead of CustomTkinter.
 
 ### Added

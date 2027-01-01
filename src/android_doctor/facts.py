@@ -41,41 +41,51 @@ class Facts:
         return round(100 * self.storage_used / total) if total else None
 
 
-def _props(adb: Adb) -> dict[str, str]:
-    names = {
-        "brand": "ro.product.manufacturer",
-        "model": "ro.product.model",
-        "android": "ro.build.version.release",
-        "patch": "ro.build.version.security_patch",
-    }
-    lines = adb.shell("; ".join(f"getprop {p}" for p in names.values())).split("\n")
-    return {key: lines[i].strip() if i < len(lines) else "" for i, key in enumerate(names)}
+PROPS = {
+    "brand": "ro.product.manufacturer",
+    "model": "ro.product.model",
+    "android": "ro.build.version.release",
+    "patch": "ro.build.version.security_patch",
+}
 
 
-def packages_in_use(adb: Adb) -> tuple[set[str], str | None]:
+def batch(adb: Adb, parts: dict[str, str]) -> dict[str, str]:
+    """Varias lecturas en una sola llamada a adb: cada llamada cuesta un proceso y un viaje por USB.
+
+    Cada parte empieza con `echo ::nombre`. Si un comando falla, su parte queda vacía y las demás siguen.
+    """
+    command = "; ".join(f"echo ::{name}; {read} 2>/dev/null" for name, read in parts.items())
+    return parsers.sections(adb.shell(command))
+
+
+def _props(found: dict[str, str]) -> dict[str, str]:
+    return {key: found.get(f"prop_{key}", "").strip() for key in PROPS}
+
+
+def _setting(value: str) -> str:
+    value = value.strip()
+    return "" if value == "null" else value
+
+
+def packages_in_use(found: dict[str, str]) -> tuple[set[str], str | None]:
     """Apps de las que depende el sistema ahora mismo, y el launcher actual."""
-    launcher = parsers.component_package(
-        adb.shell(
-            "cmd package resolve-activity --brief -a android.intent.action.MAIN "
-            "-c android.intent.category.HOME"
-        )
-    )
-    keyboard = parsers.component_package(adb.shell("settings get secure default_input_method"))
-    webview = parsers.webview_package(adb.shell("dumpsys webviewupdate"))
-    found = parsers.role_holders(adb.shell("dumpsys role"))
-    found |= {p for p in (launcher, keyboard, webview) if p}
-    for key in ("sms_default_application", "dialer_default_application"):
-        value = adb.shell(f"settings get secure {key}").strip()
-        if value and value != "null":
-            found.add(value)
-    services = adb.shell("settings get secure enabled_accessibility_services").strip()
-    found |= {s.split("/")[0] for s in services.split(":") if "/" in s}
-    return found, launcher
+    launcher = parsers.component_package(found.get("home", ""))
+    keyboard = parsers.component_package(found.get("keyboard", ""))
+    webview = parsers.webview_package(found.get("webview", ""))
+    result = parsers.role_holders(found.get("role", ""))
+    result |= {p for p in (launcher, keyboard, webview) if p}
+    result |= {value for key in ("sms", "dialer") if (value := _setting(found.get(key, "")))}
+    services = _setting(found.get("accessibility", ""))
+    result |= {s.split("/")[0] for s in services.split(":") if "/" in s}
+    return result, launcher
 
 
-def _packages(adb: Adb, flag: str) -> set[str]:
-    # Sin --user 0, Android falla si hay perfil de trabajo o apps duales.
-    return parsers.packages(adb.shell(f"pm list packages --user 0 {flag}"))
+def usage(adb: Adb) -> dict[str, parsers.Usage]:
+    """Uso de cada app. Se filtra en el teléfono: la salida completa puede pesar varios MB por USB."""
+    text = adb.shell("dumpsys usagestats | grep appLaunchCount", timeout=60)
+    if not text.strip():  # sin grep o con otro formato: se lee todo, como antes
+        text = adb.shell("dumpsys usagestats", timeout=60)
+    return parsers.usage(text)
 
 
 def collect(
@@ -86,12 +96,22 @@ def collect(
 ) -> Facts:
     """Lee el teléfono. `processes=False` omite `dumpsys meminfo`, que tarda varios segundos."""
     progress(0.05, t("Reading memory, storage, and battery"))
-    memory = parsers.meminfo(adb.shell("cat /proc/meminfo"))
-    storage = parsers.df(adb.shell("df -k /data"))
-    battery = parsers.battery(adb.shell("dumpsys battery"))
+    # Sin --user 0, Android falla si hay perfil de trabajo o apps duales.
+    found = batch(adb, {
+        **{f"prop_{key}": f"getprop {prop}" for key, prop in PROPS.items()},
+        "today": "date +%Y-%m-%d",
+        "memory": "cat /proc/meminfo",
+        "storage": "df -k /data",
+        "battery": "dumpsys battery",
+        "enabled": "pm list packages --user 0 -e",
+        "third_party": "pm list packages --user 0 -3",
+    })
+    memory = parsers.meminfo(found.get("memory", ""))
+    storage = parsers.df(found.get("storage", ""))
+    battery = parsers.battery(found.get("battery", ""))
     facts = Facts(
-        **_props(adb),
-        today=adb.shell("date +%Y-%m-%d").strip(),
+        **_props(found),
+        today=found.get("today", "").strip(),
         ram_total=memory.get("MemTotal"),
         ram_available=memory.get("MemAvailable"),
         storage_used=storage[0] if storage else None,
@@ -99,20 +119,32 @@ def collect(
         battery_level=battery.get("level"),
         battery_temp=battery["temperature"] / 10 if "temperature" in battery else None,
         battery_health=battery.get("health"),
-        enabled=_packages(adb, "-e"),
-        third_party=_packages(adb, "-3"),
+        enabled=parsers.packages(found.get("enabled", "")),
+        third_party=parsers.packages(found.get("third_party", "")),
     )
     if not facts.enabled:
         raise AdbError(t("The phone did not return its list of apps, so I can't suggest safe changes."))
     if detailed:
         progress(0.3, t("Checking which apps are in use"))
-        cycles = adb.shell("cat /sys/class/power_supply/battery/cycle_count 2>/dev/null").strip()
+        found = batch(adb, {
+            "cycles": "cat /sys/class/power_supply/battery/cycle_count",
+            "navigation": "settings get secure navigation_mode",
+            "home": "cmd package resolve-activity --brief -a android.intent.action.MAIN "
+            "-c android.intent.category.HOME",
+            "keyboard": "settings get secure default_input_method",
+            "webview": "dumpsys webviewupdate",
+            "role": "dumpsys role",
+            "sms": "settings get secure sms_default_application",
+            "dialer": "settings get secure dialer_default_application",
+            "accessibility": "settings get secure enabled_accessibility_services",
+        })
+        cycles = found.get("cycles", "").strip()
         facts.battery_cycles = int(cycles) if cycles.isdigit() and int(cycles) > 0 else None
-        mode = adb.shell("settings get secure navigation_mode").strip()
+        mode = found.get("navigation", "").strip()
         facts.three_buttons = mode == "0" if mode.isdigit() else None
-        facts.in_use, facts.launcher = packages_in_use(adb)
+        facts.in_use, facts.launcher = packages_in_use(found)
         progress(0.5, t("Checking when you last used each app"))
-        facts.usage = parsers.usage(adb.shell("dumpsys usagestats", timeout=60))
+        facts.usage = usage(adb)
     if detailed and processes:
         progress(0.7, t("Measuring what is using memory"))
         facts.top_memory = parsers.memory_by_process(adb.shell("dumpsys meminfo", timeout=60))

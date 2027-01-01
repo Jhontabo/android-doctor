@@ -43,6 +43,11 @@ class FakePhone:
         self.launch_ms = 1000
         self.readings = 0  # lecturas del monitor
         self.offline = False  # cable suelto
+        self.calls = 0
+        self.props = {
+            "ro.product.manufacturer": "motorola", "ro.product.model": "moto test",
+            "ro.build.version.release": "10", "ro.build.version.security_patch": "2021-10-01",
+        }
 
     def connect(self):
         pass
@@ -51,6 +56,7 @@ class FakePhone:
         return (frozenset(self.enabled), frozenset(self.disabled), dict(self.settings), dict(self.appops), self.density)
 
     def shell(self, command, timeout=30, check=False, retries=2):
+        self.calls += 1  # llamadas a adb, no comandos: una llamada puede llevar varios
         self.log.append(command)
         if self.offline:
             raise DeviceLost("desconectado")
@@ -60,6 +66,16 @@ class FakePhone:
                 raise DeviceLost("desconectado")
             self.lose_after -= 1
         return self._answer(command)
+
+    def _batch(self, command):
+        """Responde cada parte como si fuera una llamada aparte, y la anota para las pruebas."""
+        answer = []
+        for part in command.removeprefix("echo ::").split("; echo ::"):
+            name, _, read = part.partition("; ")
+            read = read.removesuffix(" 2>/dev/null")
+            self.log.append(read)
+            answer.append(f"::{name}\n{self._answer(read)}")
+        return "\n".join(answer)
 
     @staticmethod
     def _changes(command):
@@ -87,9 +103,12 @@ class FakePhone:
     def _answer(self, command):
         if command.startswith("echo ::memory"):
             return self._monitor()
+        if command.startswith("echo ::"):  # varias lecturas juntas (facts.batch)
+            return self._batch(command)
+        command = command.removesuffix(" | grep appLaunchCount")  # todas las filas simuladas la llevan
         words = shlex.split(command)
         if command.startswith("getprop"):
-            return "motorola\nmoto test\n10\n2021-10-01\n"
+            return "".join(f"{self.props.get(name, '')}\n" for name in re.findall(r"getprop ([\w.]+)", command))
         if command == "cat /proc/meminfo":
             return "MemTotal:        1846936 kB\nMemAvailable:     730076 kB\n"
         if command == "df -k /data":
