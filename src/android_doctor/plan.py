@@ -16,7 +16,6 @@ PROFILES = {
     "lean": N_("Also selects optional apps you have not opened in a while."),
     "senior": N_("Like balanced, with larger text and icons."),
 }
-PROFILE_NAMES = {"balanced": N_("Balanced"), "lean": N_("Lean"), "senior": N_("Senior")}
 RECENT_DAYS = 30
 
 

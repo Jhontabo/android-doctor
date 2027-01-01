@@ -16,7 +16,17 @@ from collections.abc import Callable
 from typing import Any
 
 from PySide6.QtCore import QObject, QPointF, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QBrush, QCloseEvent, QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen
+from PySide6.QtGui import (
+    QBrush,
+    QCloseEvent,
+    QColor,
+    QFont,
+    QFontMetrics,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+    QPen,
+)
 from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
@@ -42,14 +52,14 @@ from .diagnosis import BAD, GOOD, HIGH_CYCLES, LEVEL_NAMES, LOW_RAM, WARN, Findi
 from .facts import Facts, collect
 from .gui_style import DARK, FONTS, LIGHT, Palette, icon, mix, pixmap, stylesheet
 from .i18n import N_, decimal, t
-from .measure import VERDICT_NAMES, compare, measure
 from .monitor import DEFAULT_INTERVAL, Gauge, Monitor, Reading, gauges, phone_name
-from .plan import PROFILE_NAMES, PROFILES, Action, app_actions, tuning_actions
+from .plan import Action, app_actions, tuning_actions
 from .session import DONE, Session
 
 THEMES = {"system": N_("Auto"), "light": N_("Light"), "dark": N_("Dark")}
 TABS = (N_("Preinstalled"), N_("Your apps"), N_("Settings"))
 HOME, OPTIMIZE, LIVE, WORK = range(4)  # páginas
+PROFILE = "balanced"  # la ventana propone siempre lo mismo; los demás perfiles están en la terminal
 COLLECT_EVERY = 15  # lecturas del monitor entre limpiezas de memoria
 HISTORY = 40  # puntos de cada gráfica del monitor
 
@@ -105,36 +115,6 @@ class Check(QAbstractButton):
             painter.setPen(QPen(QColor(p.soft), 2))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRoundedRect(box, 7, 7)
-
-
-class Switch(QAbstractButton):
-    """Interruptor de encendido y apagado, con su texto a la derecha."""
-
-    def __init__(self, palette: Palette, text: str):
-        super().__init__()
-        self.palette_ = palette
-        self.setText(text)
-        self.setCheckable(True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setMinimumHeight(32)
-
-    def sizeHint(self) -> QSize:
-        return QSize(52 + self.fontMetrics().horizontalAdvance(self.text()), 32)
-
-    def paintEvent(self, _: Any) -> None:
-        p = self.palette_
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        track = QRectF(0, (self.height() - 22) / 2, 40, 22)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(p.accent if self.isChecked() else p.hover))
-        painter.drawRoundedRect(track, 11, 11)
-        knob = 16
-        x = track.right() - knob - 3 if self.isChecked() else track.left() + 3
-        painter.setBrush(QColor(p.on_accent if self.isChecked() else p.ink))
-        painter.drawEllipse(QRectF(x, track.top() + 3, knob, knob))
-        painter.setPen(QColor(p.ink if self.isEnabled() else p.soft))
-        painter.drawText(QRectF(50, 0, self.width() - 50, self.height()), Qt.AlignmentFlag.AlignVCenter, self.text())
 
 
 class Ring(QWidget):
@@ -243,6 +223,20 @@ class Meter(QWidget):
             painter.drawRoundedRect(QRectF(0, 0, self.width() * self.fraction, self.height()), 3, 3)
 
 
+class Segment(QPushButton):
+    """Opción que reserva el ancho de su texto en negrita, para que no se corte al marcarla."""
+
+    def sizeHint(self) -> QSize:
+        hint = super().sizeHint()
+        bold = QFont(self.font())
+        bold.setPixelSize(12)  # letra y margen de kind="segment" en gui_style
+        bold.setBold(True)
+        return hint.expandedTo(QSize(QFontMetrics(bold).horizontalAdvance(self.text()) + 2 * 12 + 2, 0))
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+
 class Segmented(QFrame):
     """Botones de opción juntos, como las pestañas de un programa de escritorio."""
 
@@ -270,7 +264,7 @@ class Segmented(QFrame):
             self.group.removeButton(old)
             discard(old)
         for number, text in enumerate(items):
-            button = QPushButton(text)
+            button = Segment(text)
             button.setProperty("kind", "segment")
             button.setCheckable(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -418,12 +412,10 @@ class Window(QWidget):
             self.replan(keep_selection=True, page=page if page in (HOME, OPTIMIZE) else HOME)
 
     def _rebuild(self) -> None:
-        profile, measuring, page = self._profile, self.measuring.isChecked(), self.pages.currentIndex()
+        page = self.pages.currentIndex()
         self.stop_monitor(restore=False)
         self._dismiss()
         self._build()
-        self.profile.set_index(list(PROFILE_NAMES).index(profile))
-        self.measuring.setChecked(measuring)
         self._open(page if page in (HOME, OPTIMIZE) else HOME)
 
     # --- Construcción -----------------------------------------------------
@@ -581,12 +573,6 @@ class Window(QWidget):
         row = QHBoxLayout(bar)
         row.setContentsMargins(18, 12, 14, 12)
         row.setSpacing(12)
-        row.addWidget(label(t("Profile"), "small"))
-        self.profile = Segmented([t(name) for name in PROFILE_NAMES.values()])
-        self.profile.changed.connect(lambda _: self.replan())
-        row.addWidget(self.profile)
-        self.measuring = Switch(self.palette_, t("Measure"))
-        row.addWidget(self.measuring)
         row.addStretch()
         self.apply_button = button(t("Apply"), self.apply, main=True)
         row.addWidget(self.apply_button)
@@ -743,14 +729,9 @@ class Window(QWidget):
 
     # --- Acciones ----------------------------------------------------------
 
-    @property
-    def _profile(self) -> str:
-        return list(PROFILE_NAMES)[max(self.profile.index, 0)]
-
     def examine(self) -> None:
         if self.busy:
             return
-        profile = self._profile
 
         def job(progress: Progress) -> tuple[Adb, Facts, list[list[Action]]]:
             progress(0.02, t("Looking for the phone"))
@@ -758,7 +739,7 @@ class Window(QWidget):
             # La ventana no muestra qué procesos usan más memoria: no vale la pena esperar a medirlo.
             facts = collect(adb, progress=progress, processes=False)
             progress(0.9, t("Preparing the suggestions"))
-            return adb, facts, self._plan(adb, facts, profile)
+            return adb, facts, self._plan(adb, facts)
 
         def done(result: tuple[Adb, Facts, list[list[Action]]]) -> None:
             self.adb, self.facts, self.actions = result
@@ -770,18 +751,18 @@ class Window(QWidget):
         self._work(t("Examining the phone"), job, done)
 
     @staticmethod
-    def _plan(adb: Adb, facts: Facts, profile: str) -> list[list[Action]]:
-        return [*app_actions(facts, profile), tuning_actions(adb, facts, profile)]
+    def _plan(adb: Adb, facts: Facts) -> list[list[Action]]:
+        return [*app_actions(facts, PROFILE), tuning_actions(adb, facts, PROFILE)]
 
     def replan(self, keep_selection: bool = False, page: int = OPTIMIZE) -> None:
         if self.busy or self.adb is None or self.facts is None or not any(self.actions):
             return
-        adb, facts, profile = self.adb, self.facts, self._profile
+        adb, facts = self.adb, self.facts
         marked = {a.apply: a.selected for group in self.actions for a in group} if keep_selection else {}
 
         def job(progress: Progress) -> list[list[Action]]:
-            progress(0.3, t(PROFILES[profile]))
-            return self._plan(adb, facts, profile)
+            progress(0.3, t("One moment"))
+            return self._plan(adb, facts)
 
         def done(result: list[list[Action]]) -> None:
             for action in (a for group in result for a in group):
@@ -811,45 +792,21 @@ class Window(QWidget):
         )
 
     def _apply(self, chosen: list[Action]) -> None:
-        adb, facts, measuring = self.adb, self.facts, self.measuring.isChecked()
+        adb, facts = self.adb, self.facts
         if adb is None or facts is None:
             return
         self.changing = True
-        # Medir tarda mucho más que aplicar, así que se lleva casi toda la barra.
-        start, end = (0.45, 0.55) if measuring else (0.0, 1.0)
-        warning = t("Don't touch the phone: I will open and close some apps.")
 
-        def job(progress: Progress) -> tuple[int, list]:
-            before = None
-            if measuring:
-                before = measure(
-                    adb, facts.enabled, progress=lambda f: progress(f * start, f"{t('Measuring before.')} {warning}")
-                )
+        def job(progress: Progress) -> int:
             session = Session.create(adb.serial or "", facts.model, chosen)
-            session.apply(adb, self._report, self._steps(progress, len(chosen), start, end))
-            rows = []
-            if before:
-                removed = {a.package for a in chosen if a.kind == "disable"}
-                after = measure(
-                    adb, facts.enabled - removed,
-                    progress=lambda f: progress(end + f * (1 - end), f"{t('Measuring after.')} {warning}"),
-                )
-                rows = compare(before, after)
-            return sum(a.status != DONE for a in chosen), rows  # también los que no respondieron a tiempo
+            session.apply(adb, self._report, self._steps(progress, len(chosen)))
+            return sum(a.status != DONE for a in chosen)  # también los que no respondieron a tiempo
 
-        def done(result: tuple[int, list]) -> None:
-            failed, rows = result
-            if rows:
-                self._write("\n" + t("Before and after"))
-            for row in rows:
-                tag = {"better": GOOD, "worse": BAD}.get(row.verdict, "")
-                self._write(f"{row.name}: {row.before} → {row.after} ({t(VERDICT_NAMES[row.verdict])})", tag)
+        def done(failed: int) -> None:
             self.actions = [[], [], []]
             self._show_list()
             self._show_home()
             text = t("You can unplug the phone now. Restart it so it starts clean.")
-            if any(row.verdict == "worse" for row in rows):
-                text += " " + t("Something got worse: you can go back with 'Undo'.")
             if failed:
                 title = t("Finished, but {failed} of {total} failed", failed=failed, total=len(chosen))
                 self._conclude(WARN, title, text, t("Examine again"))
@@ -861,14 +818,14 @@ class Window(QWidget):
         self._work(t("Applying changes"), job, done)
         self.log.show()
 
-    def _steps(self, progress: Progress, total: int, start: float, end: float) -> Callable[[Action], None]:
+    def _steps(self, progress: Progress, total: int) -> Callable[[Action], None]:
         """Avisa antes de cada cambio, para que se vea cuál está en marcha."""
         number = 0
 
         def starting(action: Action) -> None:
             nonlocal number
             progress(
-                start + (end - start) * number / total,
+                number / total,
                 t("{number} of {total}", number=number + 1, total=total) + f"  ·  {action.title}",
             )
             number += 1
@@ -928,7 +885,7 @@ class Window(QWidget):
 
         self._work(
             t("Undoing changes"),
-            lambda progress: session.undo(adb, self._report, self._steps(progress, total, 0.0, 1.0)),
+            lambda progress: session.undo(adb, self._report, self._steps(progress, total)),
             done,
         )
         self.log.show()
@@ -1256,7 +1213,7 @@ class Window(QWidget):
     def _refresh(self) -> None:
         count = len(self.chosen)
         free = not self.busy
-        for control in (self.examine_button, self.undo_button, self.profile, self.language, self.theme,
+        for control in (self.examine_button, self.undo_button, self.language, self.theme,
                         self.monitor_button, *self.nav_buttons):
             control.setEnabled(free)
         self.monitor_button.setText(t("Pause") if self.watching else t("Resume"))

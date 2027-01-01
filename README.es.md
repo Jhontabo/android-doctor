@@ -33,7 +33,7 @@ Disponible en **español e inglés**. [Añade tu idioma](docs/es/traducir.md) co
 2. **Propone:** apps de fábrica prescindibles, apps que casi no usas y ajustes. Explica el efecto de cada cambio.
 3. **Tú eliges:** nada se cambia sin tu confirmación.
 4. **Lo aplica:** antes de tocar nada, guarda cómo deshacerlo. Ves en qué paso va y cuándo terminó.
-5. **Mide, si quieres:** compara antes y después, y avisa si algo empeoró.
+5. **Mide, si quieres:** en la terminal, con `--medir`, compara antes y después, y avisa si algo empeoró.
 6. **Muestra valores en vivo:** el monitor actualiza cada 2 segundos la batería, la temperatura, la CPU, la RAM, el almacenamiento, la red y la app abierta. Solo lee.
 
 ## Pantallazos
@@ -154,6 +154,8 @@ El skill en [`plugins/android-doctor/skills/android-doctor`](plugins/android-doc
 Luego prueba: *"Examina mi teléfono y dime qué puedo quitar."* En [Agentes de IA](docs/es/agentes.md) están las herramientas y cómo se mantiene seguro.
 
 ## Perfiles
+
+La ventana usa siempre **Equilibrado**, para que sea más sencilla. En la terminal puedes elegir otro con `--perfil`.
 
 | Perfil | Para quién |
 |---|---|
