@@ -125,6 +125,14 @@ footer { padding-block: 2rem 3rem; border-top: 1px solid var(--line); color: var
   .languages .short { display: inline; }
 }
 
+/* Live monitor */
+.monitor .lines { margin-top: 1.4rem; }
+.monitor pre { margin: 1.2rem 0 0; padding: .9rem 1rem; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 8px; background: light-dark(#f2f7f5, #0e1513); font-size: .9rem; }
+.monitor code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--ink); }
+.shots { display: grid; gap: 1rem; margin: 0; align-content: start; }
+.shots img { border-radius: 10px; border: 1px solid var(--line); }
+.shots figcaption { color: var(--soft); font-size: .92rem; }
+
 /* Agents */
 .agents h3:first-child { margin-top: 0; }
 .agents h2 + p + p { margin-top: 1rem; }
