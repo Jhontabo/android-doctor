@@ -45,7 +45,7 @@ def test_filas_en_espanol(phone):
     assert rows["battery"].value == "47%" and rows["battery"].detail == "Cargando (USB) · 4,0 V"
     assert rows["temperature"].value == "31,4 °C"
     assert rows["storage"].value == "89%" and rows["storage"].alert
-    assert rows["network"].value == "100 KB/s de bajada"
+    assert rows["network"].value == "100 KB/s" and rows["network"].detail == "de bajada · 5 KB/s de subida"
     assert rows["app"].value == "WhatsApp" and rows["app"].detail == "com.whatsapp"
     assert rows["uptime"].value == "3 h 12 min"
 

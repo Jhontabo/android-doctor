@@ -206,7 +206,7 @@ def test_monitor_en_vivo(window, phone, monkeypatch):
         time.sleep(0.01)
     assert window.tiles["battery"]["value"].cget("text") == "47%"
     assert window.tiles["app"]["value"].cget("text") == "WhatsApp"
-    assert "motorola moto test" in window.live_title.cget("text")
+    assert window.live_phone.cget("text") == "motorola moto test"
     assert window.monitor_button.cget("text") == "Detener monitor"
 
     phone.offline = True

@@ -220,7 +220,8 @@ def gauges(reading: Reading) -> list[Gauge]:
     if reading.battery_temp is not None:
         value = f"{decimal(reading.battery_temp)} °C"
         hot = reading.battery_temp >= HOT
-        rows.append(Gauge("temperature", t("Battery temperature"), value, t("Too hot") if hot else "", alert=hot))
+        detail = t("Battery, too hot") if hot else t("Battery")
+        rows.append(Gauge("temperature", t("Temperature"), value, detail, alert=hot))
     if reading.cpu_percent is not None:
         share = reading.cpu_percent / 100
         rows.append(Gauge("cpu", t("CPU"), f"{reading.cpu_percent}%", t("All cores"), share, share >= FULL))
@@ -236,8 +237,8 @@ def gauges(reading: Reading) -> list[Gauge]:
             alert = share >= STORAGE_FULL
             rows.append(Gauge("storage", t("Storage used"), f"{round(100 * share)}%", detail, share, alert))
     if reading.download is not None and reading.upload is not None:
-        value = t("{down} down", down=speed(reading.download))
-        rows.append(Gauge("network", t("Network"), value, t("{up} up", up=speed(reading.upload))))
+        detail = t("down · {up} up", up=speed(reading.upload))
+        rows.append(Gauge("network", t("Network"), speed(reading.download), detail))
     if reading.app:
         name = app_name(reading.app)
         rows.append(Gauge("app", t("Open app"), name or reading.app, reading.app if name else ""))

@@ -136,8 +136,6 @@ class Window:
         self.phone.pack(anchor="w")
         self.examine_button = self._button(top, t("Examine phone"), self.examine, main=True)
         self.examine_button.pack(side="right")
-        self.monitor_button = self._button(top, t("Live monitor"), self.toggle_monitor)
-        self.monitor_button.pack(side="right", padx=(12, 8))
         themes = [t(name) for name in THEMES.values()]
         self.theme = self._choice(top, themes, lambda name: self._change_theme(list(THEMES)[themes.index(name)]))
         self.theme.set(t(THEMES[load_theme()]))
@@ -172,11 +170,16 @@ class Window:
 
         middle = ctk.CTkFrame(self.root, fg_color="transparent")
         middle.pack(fill="both", expand=True, padx=24)
+        # Columna izquierda: el diagnóstico y, abajo, el monitor en vivo (arriba no cabe en media pantalla).
+        left = ctk.CTkFrame(middle, fg_color=CARD, corner_radius=20)
+        left.pack(side="left", fill="y", padx=(0, 14))
+        self.monitor_button = self._button(left, t("Live monitor"), self.toggle_monitor)
+        self.monitor_button.pack(side="bottom", fill="x", padx=14, pady=14)
         self.findings = ctk.CTkScrollableFrame(
-            middle, fg_color=CARD, corner_radius=20, width=236, scrollbar_button_color=CARD,
+            left, fg_color=CARD, corner_radius=0, width=224, scrollbar_button_color=CARD,
             scrollbar_button_hover_color=HOVER,
         )
-        self.findings.pack(side="left", fill="y", padx=(0, 14))
+        self.findings.pack(fill="both", expand=True, padx=8, pady=(10, 0))
         self.right = ctk.CTkFrame(middle, fg_color=CARD, corner_radius=20)
         self.right.pack(side="left", fill="both", expand=True)
 
@@ -215,10 +218,11 @@ class Window:
         self.live = ctk.CTkFrame(self.right, fg_color="transparent")
         header = ctk.CTkFrame(self.live, fg_color="transparent")
         header.pack(fill="x", padx=10, pady=(8, 4))
-        self.live_title = self._label(header, t("Live monitor"), 20, True)
-        self.live_title.pack(anchor="w")
+        self._label(header, t("Live monitor"), 20, True).pack(anchor="w")
+        self.live_phone = self._label(header, "", 13, color=SOFT)
+        self.live_phone.pack(anchor="w")
         self.live_status = self._label(header, "", 12, color=SOFT)
-        self.live_status.pack(anchor="w")
+        self.live_status.pack(anchor="w", pady=(2, 0))
         self.grid = ctk.CTkScrollableFrame(
             self.live, fg_color="transparent", scrollbar_button_color=FIELD, scrollbar_button_hover_color=HOVER,
         )
@@ -234,6 +238,7 @@ class Window:
         self.width = width
         self.title.configure(wraplength=max(width - 110, 200))
         self.detail.configure(wraplength=max(width - 110, 200))
+        self.live_status.configure(wraplength=max(width - 40, 200))
         for label in self.row_labels:
             label.configure(wraplength=max(width - 100, 200))
         if self.tiles and self._columns() != self.columns:
@@ -605,7 +610,9 @@ class Window:
 
     def _monitor_phone(self, ident: int, name: str) -> None:
         if ident == self.watch_id and name:
-            self.live_title.configure(text=t("Live monitor") + f"  ·  {name}")
+            self.live_phone.configure(text=name)
+            if self.facts is None:
+                self.phone.configure(text=name)
 
     def _monitor_show(self, ident: int, reading: Any) -> None:
         if ident != self.watch_id:
@@ -641,11 +648,13 @@ class Window:
         for child in self.grid.winfo_children():
             child.destroy()
         self.tiles = {}
-        self.live_title.configure(text=t("Live monitor"))
+        self.live_phone.configure(text="")
         self.live.pack(fill="both", expand=True, padx=10, pady=10)
 
     def _columns(self) -> int:
-        return 3 if self.width >= 620 else 2
+        # Al abrir, el ancho aún no llegó por <Configure>: se mide directamente.
+        width = self.width or round(self.right.winfo_width() / self.root._get_window_scaling())
+        return 3 if width >= 620 else 2
 
     def _build_tiles(self, rows: list[Gauge]) -> None:
         for child in self.grid.winfo_children():
@@ -655,7 +664,7 @@ class Window:
             card = ctk.CTkFrame(self.grid, fg_color=BG, corner_radius=16)
             name = self._label(card, row.label, 12, color=SOFT)
             name.pack(anchor="w", padx=14, pady=(12, 0))
-            value = self._label(card, "", 26, True)
+            value = self._label(card, "", 24, True)
             value.pack(anchor="w", padx=14)
             tile: dict[str, Any] = {"card": card, "value": value, "bar": None}
             if row.fraction is not None:
@@ -669,7 +678,8 @@ class Window:
     def _place_tiles(self) -> None:
         self.columns = self._columns()
         for column in range(3):
-            self.grid.grid_columnconfigure(column, weight=1 if column < self.columns else 0, uniform="tile")
+            used = column < self.columns
+            self.grid.grid_columnconfigure(column, weight=1 if used else 0, uniform="tile" if used else "")
         for number, tile in enumerate(self.tiles.values()):
             tile["card"].grid(row=number // self.columns, column=number % self.columns, sticky="nsew", padx=5, pady=5)
 
