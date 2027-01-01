@@ -5,7 +5,7 @@ description: Diagnose and lighten an Android phone connected by USB with Android
 
 # Android Doctor
 
-Android Doctor examines an Android phone over adb, without root, suggests what to turn off, applies only what the person approves, and saves how to undo every change. You use it through its MCP tools: `list_phones`, `examine_phone`, `propose_changes`, `apply_changes`, `undo_changes` and `list_sessions`.
+Android Doctor examines an Android phone over adb, without root, suggests what to turn off, applies only what the person approves, and saves how to undo every change. You use it through its MCP tools: `list_phones`, `examine_phone`, `live_stats`, `propose_changes`, `apply_changes`, `undo_changes` and `list_sessions`.
 
 ## Before you start
 
@@ -20,6 +20,10 @@ Android Doctor examines an Android phone over adb, without root, suggests what t
 4. **Show the plan.** Call `apply_changes` with the chosen `change_ids` and no `confirmation`. It changes nothing and returns `would_do` and a `confirmation` code. Show that list, plus `cannot_be_undone` and `data_loss` if present.
 5. **Apply only after a clear yes.** Call `apply_changes` again with the same arguments and that code. Then report what was done, what failed, the session name, and suggest restarting the phone.
 6. **Undo when asked.** `undo_changes` works the same way: first without `confirmation` to show what it would revert, then with the code after the person says yes.
+
+## Live values
+
+When the person asks how the phone is doing right now (battery, heat, CPU, memory, network, the open app), call `live_stats`. It only reads and returns one reading, leaving out anything the phone doesn't report. Call it a few times if they want to see how the values change, for example while an app is open. For a screen that updates by itself, suggest `android-doctor monitor` in a terminal, or the Live monitor button in the window.
 
 ## Rules
 

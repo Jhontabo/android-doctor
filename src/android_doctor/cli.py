@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 
 from . import __version__, i18n, ui
-from .adb import Adb, AdbError, DeviceLost, find_adb
+from .adb import Adb, AdbError, DeviceLost, NoAnswer, find_adb
 from .advice import recommend
 from .diagnosis import diagnose
 from .facts import Facts, collect
 from .i18n import t
 from .measure import Measurement, compare, measure
+from .monitor import DEFAULT_INTERVAL, Monitor, gauges, phone_name
 from .plan import PROFILES, Action, app_actions, as_uninstall, tuning_actions
 from .session import DONE, Session
 
@@ -161,6 +163,30 @@ def cmd_history(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_monitor(args: argparse.Namespace) -> int:
+    adb = _connect(args)
+    phone = phone_name(adb)
+    interval = max(args.interval, 1.0)
+    monitor = Monitor(adb)
+    redraw = sys.stdout.isatty()
+    readings = 0
+    try:
+        while not args.count or readings < args.count:
+            started = time.monotonic()
+            try:
+                rows, waiting = gauges(monitor.read()), None
+            except (DeviceLost, NoAnswer):
+                monitor.reset()  # la CPU y la red se vuelven a calcular desde cero
+                rows, waiting = [], t("The phone disconnected. Waiting for it to come back...")
+            ui.show_monitor(phone, rows, waiting, interval, redraw)
+            readings += 1
+            if not args.count or readings < args.count:
+                time.sleep(max(interval - (time.monotonic() - started), 0))
+    except KeyboardInterrupt:
+        print("\n" + t("Monitor stopped."))
+    return 0
+
+
 def cmd_window(_: argparse.Namespace) -> int:
     try:
         from .gui import main as open_window
@@ -221,6 +247,19 @@ def build_parser() -> argparse.ArgumentParser:
         help=t("uninstalls your apps instead of disabling them (deletes their data)"),
     )
     command.set_defaults(run=cmd_optimize)
+
+    command = commands.add_parser(
+        "monitor", aliases=["monitorear"], parents=[device],
+        help=t("shows the phone's battery, CPU, memory, and more, live. Only reads"),
+    )
+    command.add_argument(
+        "--interval", "--intervalo", type=float, default=DEFAULT_INTERVAL,
+        help=t("seconds between readings (at least 1)"),
+    )
+    command.add_argument(
+        "--count", "--lecturas", type=int, default=0, help=t("stop after this many readings (default: never)")
+    )
+    command.set_defaults(run=cmd_monitor)
 
     command = commands.add_parser("undo", aliases=["deshacer"], parents=[device], help=t("reverts a session"))
     command.add_argument("session", nargs="?", help=t("the last one of this phone, by default"))

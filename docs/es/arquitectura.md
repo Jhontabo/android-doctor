@@ -11,6 +11,7 @@ El motor y la terminal son Python puro, sin dependencias. La ventana usa [Custom
 | `facts.py` | Recoge el estado. Solo lee |
 | `diagnosis.py` | Convierte datos en hallazgos |
 | `advice.py` | Recomendaciones generales, solo con datos que da el teléfono |
+| `monitor.py` | Valores en vivo, un solo comando barato de adb por lectura. Solo lee |
 | `catalog.py` | Apps conocidas y lo que nunca se toca |
 | `plan.py` | Decide qué proponer. No ejecuta nada |
 | `session.py` | Guarda, aplica y deshace |

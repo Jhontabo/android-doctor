@@ -18,7 +18,7 @@ def tools():
 def test_herramientas_y_marcas():
     found = tools()
     assert set(found) == {"list_phones", "examine_phone", "propose_changes", "apply_changes", "undo_changes",
-                          "list_sessions"}
+                          "list_sessions", "live_stats"}
     for name, tool in found.items():
         assert tool.annotations.read_only_hint == (name not in CHANGES), name
         assert tool.annotations.destructive_hint == (name in CHANGES), name

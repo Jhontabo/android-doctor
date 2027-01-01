@@ -34,6 +34,7 @@ Available in **English and Spanish**. [Add your language](docs/translating.md) w
 3. **Lets you choose.** Nothing changes until you confirm.
 4. **Applies the changes.** It saves how to undo them first, then shows each step and tells you when it is done.
 5. **Measures, if you want.** It compares before and after, and warns you if something got worse.
+6. **Shows live values.** The live monitor updates the battery, temperature, CPU, RAM, storage, network, and the open app every 2 seconds. It only reads.
 
 ## Screenshots
 
@@ -97,7 +98,7 @@ android-doctor window
 3. Click **Apply**, review the list, and confirm.
 4. Wait for the **Done** screen before unplugging the cable.
 
-**Undo** reverts the last session on that phone. At the top you can choose the language and the automatic, light, or dark theme.
+**Undo** reverts the last session on that phone. **Live monitor** shows the phone's values as they change, and **Stop monitor** goes back. At the top you can choose the language and the automatic, light, or dark theme.
 
 ## Using the command line
 
@@ -107,6 +108,7 @@ android-doctor window
 | `android-doctor optimize` | Lets you choose, confirm, and apply changes |
 | `android-doctor undo [session]` | Reverts the last session, or the one you name |
 | `android-doctor history` | Lists saved sessions |
+| `android-doctor monitor` | Shows battery, temperature, CPU, RAM, storage, network, and the open app, live. Only reads |
 | `android-doctor window` | Opens the window |
 
 Options for `optimize`:
@@ -117,6 +119,8 @@ Options for `optimize`:
 | `--measure` | Compares performance before and after |
 | `--script-only` | Creates the scripts without running them |
 | `--uninstall` | Uninstalls your apps instead of disabling them. **This deletes their data** |
+
+`monitor` updates every 2 seconds until you press Ctrl+C. Change it with `--interval` (seconds, at least 1), or stop after a few readings with `--count`. If the cable comes loose, it waits for the phone to come back. Values a phone does not report are left out.
 
 If several phones are connected, add `--serial`. If the command is not found, use `python -m android_doctor`.
 

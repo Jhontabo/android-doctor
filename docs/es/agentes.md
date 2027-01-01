@@ -46,6 +46,7 @@ Conecta el teléfono con la depuración por USB activada, como en [Preparar el t
 |---|---|---|
 | `list_phones` | Muestra los teléfonos que ve adb | No |
 | `examine_phone` | Almacenamiento, RAM, batería, parche de seguridad, problemas y recomendaciones generales | No |
+| `live_stats` | Una lectura en vivo: batería, temperatura, carga, CPU, RAM, almacenamiento, velocidad de red y app abierta | No |
 | `propose_changes` | Qué se puede cambiar, con un id, su efecto y si se puede deshacer | No |
 | `apply_changes` | Aplica los cambios elegidos, en dos pasos | Solo en el segundo paso |
 | `undo_changes` | Revierte una sesión guardada, en dos pasos | Solo en el segundo paso |

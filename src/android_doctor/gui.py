@@ -16,12 +16,13 @@ from typing import Any
 import customtkinter as ctk
 
 from . import i18n, settings
-from .adb import Adb, AdbError, find_adb
+from .adb import Adb, AdbError, DeviceLost, NoAnswer, find_adb
 from .advice import Advice, disclaimer, recommend
 from .diagnosis import BAD, GOOD, LEVEL_NAMES, WARN, Finding, diagnose
 from .facts import Facts, collect
 from .i18n import N_, t
 from .measure import VERDICT_NAMES, compare, measure
+from .monitor import DEFAULT_INTERVAL, Gauge, Monitor, gauges, phone_name
 from .plan import PROFILE_NAMES, PROFILES, Action, app_actions, tuning_actions
 from .session import DONE, Session
 
@@ -42,6 +43,7 @@ LEVEL_COLORS = {GOOD: ("#1f7a4d", "#4cc38a"), WARN: ("#9a5700", "#f0a848"), BAD:
 THEMES = {"system": N_("Auto"), "light": N_("Light"), "dark": N_("Dark")}
 TABS = (N_("Preinstalled"), N_("Your apps"), N_("Settings"))
 ROWS_PER_TICK = 4  # dibujar 80 apps de golpe congelaría la ventana
+COLLECT_EVERY = 15  # lecturas del monitor entre limpiezas de memoria
 
 Progress = Callable[[float, str], None]
 
@@ -77,6 +79,12 @@ class Window:
         self.sheet: ctk.CTkFrame | None = None
         self.width = 0
         self.row_labels: list[ctk.CTkLabel] = []
+        self.gc_holds = 0  # hilos vivos que no deben limpiar memoria
+        self.watching: threading.Event | None = None  # monitor en marcha
+        self.watch_id = 0  # descarta lecturas de un monitor ya detenido
+        self.readings = 0
+        self.tiles: dict[str, dict[str, Any]] = {}
+        self.columns = 0
         families = set(tkfont.families(root))
         preferred = ("SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "Inter", "Noto Sans", "DejaVu Sans")
         self.family = next((name for name in preferred if name in families), "TkDefaultFont")
@@ -162,11 +170,16 @@ class Window:
 
         middle = ctk.CTkFrame(self.root, fg_color="transparent")
         middle.pack(fill="both", expand=True, padx=24)
+        # Columna izquierda: el diagnóstico y, abajo, el monitor en vivo (arriba no cabe en media pantalla).
+        left = ctk.CTkFrame(middle, fg_color=CARD, corner_radius=20)
+        left.pack(side="left", fill="y", padx=(0, 14))
+        self.monitor_button = self._button(left, t("Live monitor"), self.toggle_monitor)
+        self.monitor_button.pack(side="bottom", fill="x", padx=14, pady=14)
         self.findings = ctk.CTkScrollableFrame(
-            middle, fg_color=CARD, corner_radius=20, width=236, scrollbar_button_color=CARD,
+            left, fg_color=CARD, corner_radius=0, width=224, scrollbar_button_color=CARD,
             scrollbar_button_hover_color=HOVER,
         )
-        self.findings.pack(side="left", fill="y", padx=(0, 14))
+        self.findings.pack(fill="both", expand=True, padx=8, pady=(10, 0))
         self.right = ctk.CTkFrame(middle, fg_color=CARD, corner_radius=20)
         self.right.pack(side="left", fill="both", expand=True)
 
@@ -201,6 +214,20 @@ class Window:
             state="disabled", scrollbar_button_color=FIELD, scrollbar_button_hover_color=HOVER,
         )
 
+        # Monitor en vivo: cabecera y una cuadrícula de datos.
+        self.live = ctk.CTkFrame(self.right, fg_color="transparent")
+        header = ctk.CTkFrame(self.live, fg_color="transparent")
+        header.pack(fill="x", padx=10, pady=(8, 4))
+        self._label(header, t("Live monitor"), 20, True).pack(anchor="w")
+        self.live_phone = self._label(header, "", 13, color=SOFT)
+        self.live_phone.pack(anchor="w")
+        self.live_status = self._label(header, "", 12, color=SOFT)
+        self.live_status.pack(anchor="w", pady=(2, 0))
+        self.grid = ctk.CTkScrollableFrame(
+            self.live, fg_color="transparent", scrollbar_button_color=FIELD, scrollbar_button_hover_color=HOVER,
+        )
+        self.grid.pack(fill="both", expand=True)
+
         self.right.bind("<Configure>", self._fit)
 
     def _fit(self, _: Any) -> None:
@@ -211,8 +238,11 @@ class Window:
         self.width = width
         self.title.configure(wraplength=max(width - 110, 200))
         self.detail.configure(wraplength=max(width - 110, 200))
+        self.live_status.configure(wraplength=max(width - 40, 200))
         for label in self.row_labels:
             label.configure(wraplength=max(width - 100, 200))
+        if self.tiles and self._columns() != self.columns:
+            self._place_tiles()
 
     def _mark(self, text: str, size: int, color: Any, background: Any) -> None:
         self.badge.configure(fg_color=background)
@@ -227,6 +257,7 @@ class Window:
         """Vuelve a dibujar la ventana en otro idioma sin perder lo marcado."""
         if self.busy or code == i18n.language():
             return
+        self.stop_monitor()
         profile, measuring = self._profile, self.measuring.get()
         i18n.set_language(code)
         settings.save("language", code)
@@ -267,6 +298,7 @@ class Window:
         self.messages.put(lambda: function(*args))
 
     def _work(self, title: str, job: Callable[[Progress], Any], done: Callable[[Any], None]) -> None:
+        self.stop_monitor(restore=False)
         self.busy = True
         self._show_panel()
         self._mark("0 %", 24, INK, FIELD)
@@ -278,10 +310,7 @@ class Window:
         self.progress.pack(fill="x", padx=60, pady=(4, 16))
         self._clear_log()
         self._refresh()
-        # Python limpia memoria en cualquier hilo. Si el de trabajo borrara controles
-        # viejos, quedaría esperando a la ventana: se limpia aquí y se pausa hasta el final.
-        gc.collect()
-        gc.disable()
+        self._hold_gc()
 
         def run() -> None:
             try:
@@ -300,14 +329,27 @@ class Window:
         self.big.configure(text=f"{round(fraction * 100)} %")
         self.detail.configure(text=text)
 
+    def _hold_gc(self) -> None:
+        """Python limpia memoria en cualquier hilo. Si uno de trabajo borrara controles
+        viejos, quedaría esperando a la ventana: se limpia aquí y se pausa mientras haya hilos."""
+        if not self.gc_holds:
+            gc.collect()
+            gc.disable()
+        self.gc_holds += 1
+
+    def _release_gc(self) -> None:
+        self.gc_holds -= 1
+        if not self.gc_holds:
+            gc.enable()
+
     def _finished(self, done: Callable[[Any], None], result: Any) -> None:
-        gc.enable()
+        self._release_gc()
         self.busy = self.changing = False
         done(result)
         self._refresh()
 
     def _failed(self, message: str) -> None:
-        gc.enable()
+        self._release_gc()
         if self.changing:
             message += "\n\n" + t("If any change was applied, you can revert it with 'Undo'.")
             # Esa propuesta ya no vale: aplicarla otra vez no haría nada y diría que sí.
@@ -512,6 +554,143 @@ class Window:
         )
         self._show_log()
 
+    # --- Monitor en vivo ---------------------------------------------------
+
+    def toggle_monitor(self) -> None:
+        if self.watching:
+            self.stop_monitor()
+        elif not self.busy:
+            self.start_monitor()
+
+    def start_monitor(self, interval: float = DEFAULT_INTERVAL) -> None:
+        if self.busy or self.watching:
+            return
+        stop = self.watching = threading.Event()
+        self.watch_id += 1
+        ident, adb = self.watch_id, self.adb
+        self.readings = 0
+        self._show_live()
+        self.live_status.configure(text=t("Looking for the phone"), text_color=SOFT)
+        self._hold_gc()
+        self._refresh()
+
+        def run() -> None:
+            try:
+                phone = adb or self.connector()
+                self._post(self._monitor_phone, ident, phone_name(phone))
+                monitor = Monitor(phone)
+                while not stop.is_set():
+                    try:
+                        reading = monitor.read()
+                    except (DeviceLost, NoAnswer):
+                        monitor.reset()
+                        self._post(self._monitor_lost, ident)
+                    else:
+                        self._post(self._monitor_show, ident, reading)
+                    stop.wait(interval)
+            except AdbError as exc:
+                self._post(self._monitor_failed, ident, str(exc))
+            except Exception as exc:  # un fallo inesperado no debe dejar el monitor colgado
+                error = t("Unexpected error: {error}", error=f"{type(exc).__name__}: {exc}")
+                self._post(self._monitor_failed, ident, error)
+            finally:
+                self._post(self._release_gc)
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def stop_monitor(self, restore: bool = True) -> None:
+        if not self.watching:
+            return
+        self.watching.set()  # el hilo termina en su próxima vuelta
+        self.watching = None
+        self.watch_id += 1
+        if restore:
+            self._restore_view()
+        self._refresh()
+
+    def _monitor_phone(self, ident: int, name: str) -> None:
+        if ident == self.watch_id and name:
+            self.live_phone.configure(text=name)
+            if self.facts is None:
+                self.phone.configure(text=name)
+
+    def _monitor_show(self, ident: int, reading: Any) -> None:
+        if ident != self.watch_id:
+            return
+        self.readings += 1
+        if self.readings % COLLECT_EVERY == 0:
+            gc.collect()  # aquí, en el hilo de la ventana, es seguro
+        rows = gauges(reading)
+        if [row.key for row in rows] != list(self.tiles):
+            self._build_tiles(rows)
+        for row in rows:
+            self._update_tile(self.tiles[row.key], row)
+        self.live_status.configure(
+            text=t("Updates every {seconds} s. It only reads: it changes nothing.", seconds=f"{DEFAULT_INTERVAL:g}"),
+            text_color=SOFT,
+        )
+
+    def _monitor_lost(self, ident: int) -> None:
+        if ident == self.watch_id:
+            self.live_status.configure(
+                text=t("The phone disconnected. Waiting for it to come back..."), text_color=LEVEL_COLORS[WARN]
+            )
+
+    def _monitor_failed(self, ident: int, message: str) -> None:
+        if ident != self.watch_id:
+            return
+        self.stop_monitor(restore=False)
+        self._conclude(BAD, t("Could not start the monitor"), message, t("Examine phone"))
+
+    def _show_live(self) -> None:
+        self.proposal.pack_forget()
+        self.panel.pack_forget()
+        for child in self.grid.winfo_children():
+            child.destroy()
+        self.tiles = {}
+        self.live_phone.configure(text="")
+        self.live.pack(fill="both", expand=True, padx=10, pady=10)
+
+    def _columns(self) -> int:
+        # Al abrir, el ancho aún no llegó por <Configure>: se mide directamente.
+        width = self.width or round(self.right.winfo_width() / self.root._get_window_scaling())
+        return 3 if width >= 620 else 2
+
+    def _build_tiles(self, rows: list[Gauge]) -> None:
+        for child in self.grid.winfo_children():
+            child.destroy()
+        self.tiles = {}
+        for row in rows:
+            card = ctk.CTkFrame(self.grid, fg_color=BG, corner_radius=16)
+            name = self._label(card, row.label, 12, color=SOFT)
+            name.pack(anchor="w", padx=14, pady=(12, 0))
+            value = self._label(card, "", 24, True)
+            value.pack(anchor="w", padx=14)
+            tile: dict[str, Any] = {"card": card, "value": value, "bar": None}
+            if row.fraction is not None:
+                tile["bar"] = ctk.CTkProgressBar(card, height=6, corner_radius=3, fg_color=FIELD)
+                tile["bar"].pack(fill="x", padx=14, pady=(2, 4))
+            tile["detail"] = self._label(card, "", 12, color=SOFT, wraplength=180)
+            tile["detail"].pack(anchor="w", padx=14, pady=(0, 12))
+            self.tiles[row.key] = tile
+        self._place_tiles()
+
+    def _place_tiles(self) -> None:
+        self.columns = self._columns()
+        for column in range(3):
+            used = column < self.columns
+            self.grid.grid_columnconfigure(column, weight=1 if used else 0, uniform="tile" if used else "")
+        for number, tile in enumerate(self.tiles.values()):
+            tile["card"].grid(row=number // self.columns, column=number % self.columns, sticky="nsew", padx=5, pady=5)
+
+    def _update_tile(self, tile: dict[str, Any], row: Gauge) -> None:
+        tone = LEVEL_COLORS[WARN] if row.alert else INK
+        tile["value"].configure(text=row.value, text_color=tone)
+        tile["detail"].configure(text=row.detail or " ")
+        if tile["bar"] is not None and row.fraction is not None:
+            tile["bar"].configure(progress_color=LEVEL_COLORS[WARN] if row.alert else ACCENT)
+            tile["bar"].set(max(0.0, min(row.fraction, 1.0)))
+
     # --- Presentación ------------------------------------------------------
 
     def _ask(self, title: str, detail: str, lines: list[str], button: str, accept: Callable[[], None]) -> None:
@@ -549,6 +728,7 @@ class Window:
 
     def _show_panel(self) -> None:
         self.proposal.pack_forget()
+        self.live.pack_forget()
         self.panel.pack(fill="both", expand=True, padx=14, pady=14)
 
     def _show_log(self) -> None:
@@ -574,6 +754,7 @@ class Window:
     def _open_tab(self, index: int) -> None:
         self.tab = index
         self.panel.pack_forget()
+        self.live.pack_forget()
         self.proposal.pack(fill="both", expand=True, padx=10, pady=10)
         self._refresh()
         self._draw_list()
@@ -628,6 +809,9 @@ class Window:
         state = "disabled" if self.busy else "normal"
         for control in (self.examine_button, self.undo_button, self.measuring, self.profile, self.language):
             control.configure(state=state)
+        self.monitor_button.configure(
+            state=state, text=t("Stop monitor") if self.watching else t("Live monitor")
+        )
         ready = bool(count) and not self.busy
         self.apply_button.configure(
             state="normal" if ready else "disabled", fg_color=ACCENT if ready else OFF,
@@ -688,6 +872,7 @@ class Window:
         self.log.configure(state="disabled")
 
     def _close(self) -> None:
+        self.stop_monitor(restore=False)
         if self.changing:
             self._ask(
                 t("Close anyway?"), t("The phone has unfinished changes."), [], t("Close"), self.root.destroy

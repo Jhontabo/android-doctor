@@ -6,6 +6,7 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Live monitor: battery level, temperature, and charging state, CPU, RAM in use, storage, network speed, the open app, and time since restart, updated every 2 seconds. In the window (**Live monitor** button), in the terminal (`android-doctor monitor`), and for AI agents (`live_stats`). It only reads, uses one light adb command per reading, waits if the cable comes loose, and leaves out what a phone does not report.
 - General recommendations after the diagnosis, in the window, the terminal, and `examine_phone`: replace a faulty or worn battery (800+ cycles), let a hot phone cool down (42 °C), free up storage (85%+ full), use lighter apps (3 GB of RAM or less), be careful with banking after 2 years without security patches, and check for updates below Android 10. Each one appears only when the phone reports that data, and they always come with a note to see an expert if in doubt.
 - `android-doctor mcp`: an MCP server so AI agents like Claude Code and Codex can examine the phone, suggest changes, apply the ones you approve, and undo them. Every change takes two steps: a plan with a confirmation code, then the change. Install it with `pip install "android-doctor[mcp]"`. See [AI agents](docs/agents.md).
 

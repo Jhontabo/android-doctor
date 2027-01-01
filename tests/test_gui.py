@@ -193,3 +193,32 @@ def test_muestra_recomendaciones_con_aviso(window, phone):
     texts = _texts(window.findings)
     assert "Recomendaciones" in texts and "Considera cambiar la batería" in texts
     assert any("persona experta" in text for text in texts)
+
+
+def test_monitor_en_vivo(window, phone, monkeypatch):
+    monkeypatch.setattr("android_doctor.monitor.WARMUP", 0)
+    before = phone.snapshot()
+    window.start_monitor(interval=0.05)
+    limit = time.monotonic() + 8
+    while "temperature" not in window.tiles:
+        assert time.monotonic() < limit, "El monitor no mostró datos"
+        window.root.update()
+        time.sleep(0.01)
+    assert window.tiles["battery"]["value"].cget("text") == "47%"
+    assert window.tiles["app"]["value"].cget("text") == "WhatsApp"
+    assert window.live_phone.cget("text") == "motorola moto test"
+    assert window.monitor_button.cget("text") == "Detener monitor"
+
+    phone.offline = True
+    while "desconectó" not in window.live_status.cget("text"):
+        assert time.monotonic() < limit, "No avisó que se soltó el cable"
+        window.root.update()
+        time.sleep(0.01)
+    phone.offline = False
+
+    window.examine()  # examinar detiene el monitor
+    assert window.watching is None
+    wait(window)
+    assert window.monitor_button.cget("text") == "Monitor en vivo"
+    assert phone.snapshot() == before
+    assert not any("dumpsys meminfo" in command for command in phone.log)

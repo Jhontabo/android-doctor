@@ -11,6 +11,7 @@ from .diagnosis import BAD, GOOD, WARN, Finding
 from .facts import Facts
 from .i18n import t
 from .measure import VERDICT_NAMES
+from .monitor import Gauge
 from .plan import Action
 
 _COLORS = {GOOD: "32", WARN: "33", BAD: "31"}
@@ -121,3 +122,27 @@ def compare_row(name: str, before: str, after: str, verdict: str) -> None:
     code = {"better": "32", "worse": "31"}.get(verdict, "0")
     print(f"{name:<34}{before:>10}{after:>10}   {color(t(VERDICT_NAMES[verdict]), code)}")
 
+
+
+def bar(fraction: float, width: int = 20) -> str:
+    filled = round(max(0.0, min(fraction, 1.0)) * width)
+    return "[" + "#" * filled + "." * (width - filled) + "]"
+
+
+def show_monitor(phone: str, rows: list[Gauge], waiting: str | None, interval: float, redraw: bool) -> None:
+    """Una lectura del monitor. En una terminal se dibuja encima de la anterior."""
+    if redraw:
+        print("\033[H\033[J", end="")
+    else:
+        print()
+    heading(t("Live monitor") + (f"  ·  {phone}" if phone else ""))
+    print(t("Only reads. Updates every {seconds} s. Press Ctrl+C to stop.", seconds=f"{interval:g}"))
+    print()
+    if waiting:
+        print(color(waiting, "33"))
+        return
+    width = max((len(row.label) for row in rows), default=0) + 2
+    for row in rows:
+        gauge = f"  {bar(row.fraction)}" if row.fraction is not None else ""
+        detail = f"  {color(row.detail, '2')}" if row.detail else ""
+        print(f"{row.label:<{width}}{color(row.value.ljust(7), '1;33' if row.alert else '1')}{gauge}{detail}")
