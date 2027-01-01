@@ -29,6 +29,7 @@ from .adb import Adb, AdbError, DeviceLost, find_adb
 from .advice import disclaimer, recommend
 from .diagnosis import diagnose, gigabytes
 from .facts import Facts, collect
+from .monitor import Monitor, as_dict
 from .plan import PROFILES, Action, app_actions, as_uninstall, tuning_actions
 from .session import DONE, RUNNING, Session
 from .settings import home
@@ -144,6 +145,15 @@ def examine_phone(serial: str | None = None) -> dict[str, Any]:
         "recommendations": [{"title": a.title, "detail": a.detail} for a in advice],
         "recommendations_note": disclaimer() if advice else None,
         "changed_anything": False,
+    }
+
+
+def live_stats(serial: str | None = None) -> dict[str, Any]:
+    """Una lectura del monitor en vivo. Solo lee y tarda un par de segundos."""
+    adb = _connect(serial)
+    return {
+        "stats": as_dict(Monitor(adb).read()),
+        "note": "A single live reading. Values that the phone does not report are left out.",
     }
 
 

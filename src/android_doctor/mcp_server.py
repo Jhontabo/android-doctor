@@ -20,7 +20,7 @@ INSTRUCTIONS = """\
 Android Doctor diagnoses and lightens an Android phone connected by USB, without root, and can undo its changes.
 
 Safe flow, always in this order:
-1. examine_phone and propose_changes only read the phone. Use them freely.
+1. examine_phone, live_stats and propose_changes only read the phone. Use them freely.
 2. Show the person the proposed changes in plain words and let them choose. Never decide for them.
 3. Call apply_changes WITHOUT confirmation. It changes nothing and returns the exact plan and a code.
 4. Show that plan to the person, especially what can't be undone. Only after a clear yes, call apply_changes
@@ -65,6 +65,17 @@ def examine_phone(serial: str | None = None) -> dict[str, Any]:
     serial: only needed when several phones are connected (see list_phones).
     """
     return _call(agent.examine_phone, serial=serial)
+
+
+@server.tool(annotations=READ)
+def live_stats(serial: str | None = None) -> dict[str, Any]:
+    """Read the phone's live values once: battery level, temperature and charging state, CPU use, RAM in use,
+    storage, network speed, the app in the foreground and the time since it was restarted. Read-only and light.
+
+    Values the phone does not report are left out. Call it again to see how they change.
+    serial: only needed when several phones are connected (see list_phones).
+    """
+    return _call(agent.live_stats, serial=serial)
 
 
 @server.tool(annotations=READ)

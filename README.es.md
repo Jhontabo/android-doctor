@@ -34,6 +34,7 @@ Disponible en **español e inglés**. [Añade tu idioma](docs/es/traducir.md) co
 3. **Tú eliges:** nada se cambia sin tu confirmación.
 4. **Lo aplica:** antes de tocar nada, guarda cómo deshacerlo. Ves en qué paso va y cuándo terminó.
 5. **Mide, si quieres:** compara antes y después, y avisa si algo empeoró.
+6. **Muestra valores en vivo:** el monitor actualiza cada 2 segundos la batería, la temperatura, la CPU, la RAM, el almacenamiento, la red y la app abierta. Solo lee.
 
 ## Pantallazos
 
@@ -96,7 +97,7 @@ android-doctor ventana
 3. Pulsa **Aplicar**, revisa la lista y confirma.
 4. Espera a la pantalla **Listo** antes de desconectar el cable.
 
-**Deshacer** revierte la última sesión de ese teléfono. Arriba eliges el idioma y el tema claro, oscuro o automático.
+**Deshacer** revierte la última sesión de ese teléfono. **Monitor en vivo** muestra los valores del teléfono mientras cambian, y **Detener monitor** vuelve. Arriba eliges el idioma y el tema claro, oscuro o automático.
 
 ## Usar la terminal
 
@@ -106,9 +107,12 @@ android-doctor ventana
 | `android-doctor optimizar` | Eliges, confirmas y aplica |
 | `android-doctor deshacer [sesión]` | Revierte la última sesión, o la que indiques |
 | `android-doctor historial` | Lista las sesiones guardadas |
+| `android-doctor monitorear` | Muestra en vivo la batería, la temperatura, la CPU, la RAM, el almacenamiento, la red y la app abierta. Solo lee |
 | `android-doctor ventana` | Abre la interfaz gráfica |
 
-Los comandos también existen en inglés: `diagnose`, `optimize`, `undo`, `history` y `window`.
+Los comandos también existen en inglés: `diagnose`, `optimize`, `undo`, `history`, `monitor` y `window`.
+
+`monitorear` se actualiza cada 2 segundos hasta que pulses Ctrl+C. Cámbialo con `--intervalo` (segundos, mínimo 1), o detenlo tras unas lecturas con `--lecturas`. Si se suelta el cable, espera a que el teléfono vuelva. Los datos que un teléfono no da no se muestran.
 
 Opciones de `optimizar`:
 

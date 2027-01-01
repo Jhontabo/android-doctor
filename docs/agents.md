@@ -46,6 +46,7 @@ Connect the phone with USB debugging on, as in [Preparing the phone](../README.m
 |---|---|---|
 | `list_phones` | Lists the phones adb can see | No |
 | `examine_phone` | Storage, RAM, battery, security patch, problems found, and general recommendations | No |
+| `live_stats` | One live reading: battery, temperature, charging, CPU, RAM, storage, network speed, and the open app | No |
 | `propose_changes` | What can be changed, with an id, its effect, and whether it can be undone | No |
 | `apply_changes` | Applies the chosen changes, in two steps | Only in the second step |
 | `undo_changes` | Reverts a saved session, in two steps | Only in the second step |

@@ -15,6 +15,7 @@ The engine and the command line are plain Python with no dependencies. The windo
 | `plan.py` | Decides what to suggest. Runs nothing |
 | `session.py` | Saves, applies, and undoes |
 | `measure.py` | Measures and decides whether something improved |
+| `monitor.py` | Live values, one cheap adb command per reading. Read-only |
 | `i18n.py`, `settings.py` | Languages and preferences |
 | `gui.py` | Window. Talks to the phone in another thread |
 | `ui.py`, `cli.py` | Terminal and commands |

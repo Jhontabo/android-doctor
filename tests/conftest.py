@@ -41,6 +41,8 @@ class FakePhone:
         self.log = []
         self.lose_after = None  # se desconecta tras N cambios
         self.launch_ms = 1000
+        self.readings = 0  # lecturas del monitor
+        self.offline = False  # cable suelto
 
     def connect(self):
         pass
@@ -50,6 +52,8 @@ class FakePhone:
 
     def shell(self, command, timeout=30, check=False, retries=2):
         self.log.append(command)
+        if self.offline:
+            raise DeviceLost("desconectado")
         command = command.removesuffix(" 2>&1")
         if self._changes(command) and self.lose_after is not None:
             if self.lose_after == 0:
@@ -61,7 +65,28 @@ class FakePhone:
     def _changes(command):
         return re.match(r"pm (disable|enable|uninstall|trim)|settings (put|delete)|wm density \S|cmd appops set", command)
 
+    def _monitor(self):
+        """Salida del comando del monitor. Cada lectura suma CPU y tráfico, como un teléfono de verdad."""
+        n = self.readings
+        self.readings += 1
+        busy, idle = 1000 + 30 * n, 9000 + 70 * n  # 30% de CPU entre lecturas
+        return (
+            "::memory\nMemTotal:        1846936 kB\nMemAvailable:     730076 kB\n"
+            f"::cpu\ncpu  {busy} 0 0 {idle} 0 0 0 0 0 0\n"
+            "::battery\nCurrent Battery Service state:\n  AC powered: false\n  USB powered: true\n"
+            "  status: 2\n  health: 2\n  level: 47\n  voltage: 4012\n  temperature: 314\n"
+            "::storage\nFilesystem 1K-blocks Used Available Use% Mounted on\n"
+            "/dev/block/x 22723564 19900000 2500000  89% /data\n"
+            "::network\nInter-|   Receive |  Transmit\n face |bytes packets errs drop fifo frame compressed multicast|bytes\n"
+            f"    lo: 999999 1 0 0 0 0 0 0 999999 1 0 0 0 0 0 0\n"
+            f" wlan0: {5000 + 204800 * n} 10 0 0 0 0 0 0 {700 + 10240 * n} 5 0 0 0 0 0 0\n"
+            "::uptime\n11520.33 40000.10\n"
+            "::app\n    topResumedActivity=ActivityRecord{1a2b u0 com.whatsapp/.HomeActivity t42}\n"
+        )
+
     def _answer(self, command):
+        if command.startswith("echo ::memory"):
+            return self._monitor()
         words = shlex.split(command)
         if command.startswith("getprop"):
             return "motorola\nmoto test\n10\n2021-10-01\n"
