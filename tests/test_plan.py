@@ -80,6 +80,23 @@ def test_equilibrado_no_marca_lo_opcional(phone):
     assert not by_package(factory)["com.google.android.apps.maps"].selected
 
 
+def test_desinstalar_incluye_las_apps_ya_desactivadas(phone):
+    phone.shell("pm disable-user --user 0 com.example.game")
+    phone.shell("pm disable-user --user 0 com.whatsapp")  # protegida
+    phone.shell("pm disable-user --user 0 com.motorola.help")  # de fábrica
+    facts = collect(phone)
+    _, installed = app_actions(facts, "balanced")
+    assert "com.example.game" not in by_package(installed)  # desactivarla otra vez no sirve
+
+    factory, installed = app_actions(facts, "balanced", uninstall=True)
+    offered = by_package(installed)
+    game = offered["com.example.game"]
+    assert game.kind == "uninstall" and game.undo is None and not game.selected
+    assert "ya desactivada" in game.note
+    assert "ya desactivada" not in offered["com.nequi.MobileApp"].note
+    assert not {"com.whatsapp", "com.motorola.help"} & set(by_package(factory + installed))
+
+
 def test_rechaza_nombres_peligrosos():
     with pytest.raises(ValueError):
         disable("com.a; reboot", "x", "y")

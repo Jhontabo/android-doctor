@@ -147,7 +147,8 @@ class FakePhone:
             self.enabled.add(words[-1])
             return f"Package {words[-1]} new state: enabled\n"
         if words[:2] == ["pm", "uninstall"]:
-            self.enabled.discard(words[-1])
+            for group in (self.enabled, self.disabled, self.third):
+                group.discard(words[-1])
             return "Success\n"
         if words[:2] == ["settings", "get"]:
             return self.settings.get((words[2], words[3]), "null") + "\n"

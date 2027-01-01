@@ -14,7 +14,7 @@ from .facts import Facts, collect
 from .i18n import t
 from .measure import Measurement, compare, measure
 from .monitor import DEFAULT_INTERVAL, Monitor, gauges, phone_name
-from .plan import PROFILES, Action, app_actions, as_uninstall, tuning_actions
+from .plan import PROFILES, Action, app_actions, tuning_actions
 from .session import DONE, Session
 
 
@@ -39,13 +39,12 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
 
 
 def _select(adb: Adb, facts: Facts, args: argparse.Namespace) -> list[Action]:
-    factory, installed = app_actions(facts, args.profile)
+    factory, installed = app_actions(facts, args.profile, args.uninstall)
     tuning = tuning_actions(adb, facts, args.profile)
     ui.choose(t("Preinstalled apps you can disable"), factory)
     title = t("Apps you installed and can disable (none is preselected)")
     if args.uninstall:
         title = t("Apps you installed and can uninstall (none is preselected)")
-        installed = [as_uninstall(a) for a in installed]
     ui.choose(title, installed)
     ui.choose(t("Settings"), tuning)
     return [a for a in factory + installed + tuning if a.selected]

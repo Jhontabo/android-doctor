@@ -87,8 +87,8 @@ def propose_changes(
 
     profile: balanced (removes what almost nobody uses), lean (also optional apps not opened in a while) or
     senior (like balanced, with larger text and icons).
-    uninstall_installed_apps: offer to uninstall the person's own apps instead of disabling them. That deletes their
-    data and can't be undone. Only use it if the person asks for it.
+    uninstall_installed_apps: offer to uninstall the person's own apps instead of disabling them, including the ones
+    already disabled. That deletes their data and can't be undone. Only use it if the person asks for it.
     """
     return _call(
         agent.propose_changes, serial=serial, profile=profile, uninstall_installed_apps=uninstall_installed_apps

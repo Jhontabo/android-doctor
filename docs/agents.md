@@ -57,6 +57,6 @@ Connect the phone with USB debugging on, as in [Preparing the phone](../README.m
 - **Two steps for every change.** Without a confirmation code, `apply_changes` and `undo_changes` change nothing: they return the exact plan and a code. The agent has to show you the plan and call again with that code. The code only works for that plan, on that phone, that day. If the phone or the list changes, nothing is applied and a new plan is shown.
 - **Only what the engine proposes.** Protected apps (Play Store, Google services, WhatsApp), the launcher, the keyboard, and other apps in use are never offered, so an agent can't change them either.
 - **Undo is saved first.** Each change is written to a session on disk before it touches the phone, as in the window. You can undo it from the agent, from the window, or with `android-doctor undo`.
-- **Uninstalling is opt-in.** It is only offered when `uninstall_installed_apps` is on, and the plan warns that the data is lost.
+- **Uninstalling is opt-in.** It is only offered when `uninstall_installed_apps` is on, and the plan warns that the data is lost. It also covers the person's apps that are already disabled.
 
 Your agent also asks before running each tool, unless you allowed it. **Keep that prompt on for `apply_changes` and `undo_changes`**, so you approve every change yourself.

@@ -122,7 +122,7 @@ Options for `optimize`:
 | `--profile` | `balanced`, `lean`, or `senior` (see [Profiles](#profiles)) |
 | `--measure` | Compares performance before and after |
 | `--script-only` | Creates the scripts without running them |
-| `--uninstall` | Uninstalls your apps instead of disabling them. **This deletes their data** |
+| `--uninstall` | Uninstalls your apps instead of disabling them, including the ones already disabled. **This deletes their data** |
 
 `monitor` updates every 2 seconds until you press Ctrl+C. Change it with `--interval` (seconds, at least 1), or stop after a few readings with `--count`. If the cable comes loose, it waits for the phone to come back. Values a phone does not report are left out.
 
