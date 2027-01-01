@@ -4,6 +4,10 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- New window made with Qt (PySide6): a side menu with Home, Optimize, and Live monitor; a home screen that sums up storage, memory, battery, and security; charts in the live monitor; a progress ring; and a confirmation sheet. It follows the system's light or dark theme and keeps every function of the old window. Install it with `pip install "android-doctor[ventana]"`, which now brings `PySide6-Essentials` instead of CustomTkinter.
+
 ### Added
 
 - Live monitor: battery level, temperature, and charging state, CPU, RAM in use, storage, network speed, the open app, and time since restart, updated every 2 seconds. In the window (**Live monitor** button), in the terminal (`android-doctor monitor`), and for AI agents (`live_stats`). It only reads, uses one light adb command per reading, waits if the cable comes loose, and leaves out what a phone does not report.

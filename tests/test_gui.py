@@ -1,72 +1,88 @@
 import gc
+import os
 import time
 
 import pytest
 
-tk = pytest.importorskip("tkinter")
-ctk = pytest.importorskip("customtkinter")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # sin pantalla, también en CI
+QtWidgets = pytest.importorskip("PySide6.QtWidgets")
 
 from android_doctor import gui, settings  # noqa: E402
 from android_doctor.adb import AdbError  # noqa: E402
 
 
 @pytest.fixture(scope="module")
-def root():
-    try:
-        root = ctk.CTk()
-    except tk.TclError:
-        pytest.skip("No hay pantalla disponible")
-    root.withdraw()
-    yield root
-    root.destroy()
+def app():
+    return QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
 
 @pytest.fixture
-def window(root, phone):
-    yield gui.Window(root, connector=lambda: phone)
-    for child in root.winfo_children():
-        child.destroy()
+def window(app, phone):
+    window = gui.Window(connector=lambda: phone)
+    yield window
+    window.stop_monitor(restore=False)
+    window.changing = False
+    window.close()
+    window.deleteLater()
+    app.processEvents()
 
 
-def wait(window):
-    limit = time.monotonic() + 8
+def pump(window, seconds=8.0):
+    """Deja correr la ventana hasta que termine lo que está haciendo."""
+    app = QtWidgets.QApplication.instance()
+    limit = time.monotonic() + seconds
     while window.busy:
         assert time.monotonic() < limit, "La ventana se quedó ocupada"
-        window.root.update()
+        app.processEvents()
         time.sleep(0.01)
-    window.root.update()
+    app.processEvents()
+
+
+def wait(condition, message):
+    app = QtWidgets.QApplication.instance()
+    limit = time.monotonic() + 8
+    while not condition():
+        assert time.monotonic() < limit, message
+        app.processEvents()
+        time.sleep(0.01)
+
+
+def texts(widget):
+    return [child.text() for child in widget.findChildren(QtWidgets.QLabel)]
 
 
 def test_examinar_aplicar_y_deshacer(window, phone):
     before = phone.snapshot()
     window.examine()
-    wait(window)
+    pump(window)
     assert phone.snapshot() == before
-    assert "moto test" in window.phone.cget("text")
+    assert "moto test" in window.phone.text()
+    assert window.pages.currentIndex() == gui.HOME
 
     window.apply()
     assert phone.snapshot() == before, "No debe cambiar nada antes de confirmar"
-    window.accept_button.invoke()
-    wait(window)
+    window.accept_button.click()
+    pump(window)
     assert "com.facebook.services" in phone.disabled
-    assert window.title.cget("text").startswith("Listo, 7 cambios aplicados")
-    assert "Facebook Services" in window.log.get("1.0", "end")
+    assert window.title.text().startswith("Listo, 7 cambios aplicados")
+    assert "Facebook Services" in window.log.toPlainText()
 
     window.undo()
-    wait(window)
-    window.accept_button.invoke()
-    wait(window)
+    pump(window)
+    window.accept_button.click()
+    pump(window)
     assert phone.snapshot() == before
-    assert window.title.cget("text") == "Listo, todo deshecho"
+    assert window.title.text() == "Listo, todo deshecho"
 
 
 def test_cancelar_no_cambia_nada(window, phone):
     before = phone.snapshot()
     window.examine()
-    wait(window)
+    pump(window)
     window.apply()
+    assert window.sheet is not None
     window._dismiss()
-    wait(window)
+    pump(window)
     assert phone.snapshot() == before and window.sheet is None
 
 
@@ -75,11 +91,11 @@ def test_el_progreso_avanza_y_dice_en_que_va(window, monkeypatch):
     original = window._advance
     monkeypatch.setattr(window, "_advance", lambda f, text: (seen.append((f, text)), original(f, text)))
     window.examine()
-    wait(window)
+    pump(window)
     seen.clear()
     window.apply()
-    window.accept_button.invoke()
-    wait(window)
+    window.accept_button.click()
+    pump(window)
     assert [f for f, _ in seen] == sorted(f for f, _ in seen)
     assert seen[0][1].startswith("1 de 7") and seen[-1][1].startswith("7 de 7")
 
@@ -90,27 +106,39 @@ def test_un_error_se_muestra_y_la_ventana_sigue_viva(window):
 
     window.connector = fail
     window.examine()
-    wait(window)
-    assert window.title.cget("text") == "No se pudo completar"
-    assert "ningún teléfono" in window.detail.cget("text")
-    assert window.examine_button.cget("state") == "normal"
+    pump(window)
+    assert window.title.text() == "No se pudo completar"
+    assert "ningún teléfono" in window.detail.text()
+    assert window.again.isVisibleTo(window) and window.examine_button.isEnabled()
 
 
 def test_cambiar_de_perfil_rehace_la_propuesta(window):
     window.examine()
-    wait(window)
+    pump(window)
     before = len(window.chosen)
-    window.profile.set("Mayor")
+    window.profile.set_index(list(gui.PROFILE_NAMES).index("senior"))
     window.replan()
-    wait(window)
+    pump(window)
     assert len(window.chosen) == before + 2  # letra e iconos
+
+
+def test_marcar_una_fila_cambia_el_total(window):
+    window.examine()
+    pump(window)
+    window._open(gui.OPTIMIZE)
+    count = len(window.chosen)
+    window.findChildren(gui.Check)[0].click()
+    assert len(window.chosen) == count - 1
+    assert window.apply_button.text() == f"Aplicar {count - 1} cambios"
 
 
 def test_recuerda_el_tema(window):
     assert gui.load_theme() == "system"
     window._change_theme("dark")
-    assert ctk.get_appearance_mode() == "Dark"
+    assert window.palette_ is gui.DARK
     assert gui.load_theme() == "dark"
+    window._change_theme("light")
+    assert window.palette_ is gui.LIGHT
     settings.save("theme", "x")
     settings.save("tema", "Oscuro")
     assert gui.load_theme() == "system"
@@ -122,27 +150,23 @@ def test_recuerda_el_tema(window):
 
 def test_cambiar_de_idioma_conserva_lo_marcado(window):
     window.examine()
-    wait(window)
+    pump(window)
     window.actions[0][0].selected = False
     marked = [a.apply for a in window.chosen]
     window._change_language("en")
-    wait(window)
-    assert window.examine_button.cget("text") == "Examine phone"
+    pump(window)
+    assert window.examine_button.text().strip() == "Examine phone"
     assert "Motorola help" in [a.title for a in window.actions[0]]
     assert [a.apply for a in window.chosen] == marked
-    assert window.apply_button.cget("text") == f"Apply {len(marked)} changes"
+    assert window.apply_button.text() == f"Apply {len(marked)} changes"
     assert settings.load("language") == "en"
 
 
 def test_liberar_controles_viejos_no_frena_el_trabajo(window, phone):
-    """Python puede limpiar memoria en cualquier hilo.
-
-    Si lo hace el que habla con el teléfono, borrar fuentes y variables de Tk
-    lo deja esperando a la ventana. Pasó en macOS con Python 3.10.
-    """
+    """Python puede limpiar memoria en cualquier hilo, y Qt no debe borrar controles fuera del suyo."""
     window.examine()
-    wait(window)
-    window._draw_list()  # deja controles viejos por liberar
+    pump(window)
+    window._show_list()  # deja controles viejos por liberar
     collecting = []
 
     def connect():
@@ -151,7 +175,7 @@ def test_liberar_controles_viejos_no_frena_el_trabajo(window, phone):
 
     window.connector = connect
     window.examine()
-    wait(window)
+    pump(window)
     assert collecting == [False]
     assert gc.isenabled()
 
@@ -159,66 +183,75 @@ def test_liberar_controles_viejos_no_frena_el_trabajo(window, phone):
 def test_tras_un_corte_al_aplicar_hay_que_examinar_de_nuevo(window, phone):
     """La lista vieja ya tiene cambios aplicados: volver a aplicarla no hace nada."""
     window.examine()
-    wait(window)
+    pump(window)
     window.apply()
     phone.lose_after = 2
-    window.accept_button.invoke()
-    wait(window)
-    assert window.title.cget("text") == "No se pudo completar"
-    assert "Deshacer" in window.detail.cget("text")
+    window.accept_button.click()
+    pump(window)
+    assert window.title.text() == "No se pudo completar"
+    assert "Deshacer" in window.detail.text()
     assert window.chosen == []
-    assert window.apply_button.cget("state") == "disabled"
+    assert not window.apply_button.isEnabled()
 
 
 def test_examinar_no_mide_la_memoria_por_proceso(window, phone):
     """`dumpsys meminfo` tarda varios segundos y la ventana no lo muestra."""
     window.examine()
-    wait(window)
+    pump(window)
     assert "dumpsys meminfo" not in phone.log
     assert "dumpsys usagestats" in phone.log
 
 
-def _texts(widget):
-    found = []
-    for child in widget.winfo_children():
-        if isinstance(child, ctk.CTkLabel):
-            found.append(child.cget("text"))
-        found += _texts(child)
-    return found
-
-
-def test_muestra_recomendaciones_con_aviso(window, phone):
+def test_el_inicio_resume_el_telefono(window):
+    assert "Conecta el teléfono por USB" in texts(window.pages.widget(gui.HOME))
     window.examine()
-    wait(window)
-    texts = _texts(window.findings)
-    assert "Recomendaciones" in texts and "Considera cambiar la batería" in texts
-    assert any("persona experta" in text for text in texts)
+    pump(window)
+    shown = texts(window.pages.widget(gui.HOME))
+    assert "89%" in shown and "1263 ciclos" in shown
+    assert "Recomendaciones" in shown and "Considera cambiar la batería" in shown
+    assert any("persona experta" in text for text in shown)
+    buttons = [b.text().strip() for b in window.findChildren(QtWidgets.QPushButton)]
+    assert "Revisar 7 cambios" in buttons
+
+
+def test_cerrar_con_cambios_a_medias_pide_confirmar(window):
+    window.show()
+    window.changing = True
+    window.close()
+    assert window.isVisible() and window.sheet is not None
+    window.accept_button.click()
+    assert not window.isVisible()
 
 
 def test_monitor_en_vivo(window, phone, monkeypatch):
     monkeypatch.setattr("android_doctor.monitor.WARMUP", 0)
     before = phone.snapshot()
     window.start_monitor(interval=0.05)
-    limit = time.monotonic() + 8
-    while "temperature" not in window.tiles:
-        assert time.monotonic() < limit, "El monitor no mostró datos"
-        window.root.update()
-        time.sleep(0.01)
-    assert window.tiles["battery"]["value"].cget("text") == "47%"
-    assert window.tiles["app"]["value"].cget("text") == "WhatsApp"
-    assert window.live_phone.cget("text") == "motorola moto test"
-    assert window.monitor_button.cget("text") == "Detener monitor"
+    assert window.pages.currentIndex() == gui.LIVE
+    wait(lambda: "temperature" in window.tiles, "El monitor no mostró datos")
+    assert window.tiles["battery"]["value"].text() == "47%"
+    assert window.tiles["app"]["value"].text() == "WhatsApp"
+    assert window.live_phone.text() == "motorola moto test"
+    assert window.monitor_button.text().strip() == "Pausar"
+    wait(lambda: len(window.history.get("cpu", [])) >= 3, "Las gráficas no guardan los valores")
 
     phone.offline = True
-    while "desconectó" not in window.live_status.cget("text"):
-        assert time.monotonic() < limit, "No avisó que se soltó el cable"
-        window.root.update()
-        time.sleep(0.01)
+    wait(lambda: "desconectó" in window.live_status.text(), "No avisó que se soltó el cable")
     phone.offline = False
+
+    window.toggle_monitor()  # pausar
+    assert window.watching is None and window.live_status.text() == "En pausa"
+    window.toggle_monitor()  # reanudar
+    assert window.watching is not None
 
     window.examine()  # examinar detiene el monitor
     assert window.watching is None
-    wait(window)
-    assert window.monitor_button.cget("text") == "Monitor en vivo"
+    pump(window)
+    assert window.monitor_button.text().strip() == "Reanudar"
     assert phone.snapshot() == before
     assert not any("dumpsys meminfo" in command for command in phone.log)
+
+
+def test_tarjetas_del_inicio_sin_datos_opcionales():
+    cards = gui.stat_cards(gui.Facts(android="12", ram_total=8 * 1024 * 1024))
+    assert [card[0] for card in cards] == ["Memoria RAM", "Seguridad"]
