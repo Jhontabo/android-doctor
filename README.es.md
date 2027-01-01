@@ -4,7 +4,7 @@
 
 Diagnostica un teléfono Android lento, te propone qué quitar, lo aplica y te deja **volver atrás**. Sin root.
 
-![Propuesta de cambios en modo oscuro](docs/screenshots/es/dark.png)
+![Inicio con el resumen del teléfono en modo oscuro](docs/screenshots/es/dark.png)
 
 > **Versión experimental (0.1).** Mira [en qué teléfonos se ha probado](#teléfonos-probados) y haz copia de tus fotos antes de usarla.
 
@@ -40,13 +40,17 @@ Disponible en **español e inglés**. [Añade tu idioma](docs/es/traducir.md) co
 
 Hechos con un teléfono simulado.
 
-| Modo claro | Confirmación |
+| Cambios sugeridos | Confirmación |
 |---|---|
-| ![Propuesta en modo claro](docs/screenshots/es/light.png) | ![Confirmación antes de aplicar](docs/screenshots/es/confirm.png) |
+| ![Lista de cambios sugeridos](docs/screenshots/es/optimize.png) | ![Confirmación antes de aplicar](docs/screenshots/es/confirm.png) |
 
 | Progreso paso a paso | Pantalla final |
 |---|---|
 | ![Progreso con porcentaje](docs/screenshots/es/progress.png) | ![Aviso de que terminó](docs/screenshots/es/done.png) |
+
+| Monitor en vivo | Modo claro |
+|---|---|
+| ![Monitor en vivo con gráficas](docs/screenshots/es/monitor.png) | ![Inicio en modo claro](docs/screenshots/es/light.png) |
 
 ## Instalación
 
@@ -73,7 +77,7 @@ Quien lo use no necesita Python, pero sí `adb`.
 
 ```sh
 pip install ".[ventana]" pyinstaller
-pyinstaller --onefile --windowed --name AndroidDoctor --collect-data android_doctor --collect-data customtkinter packaging/window.py
+pyinstaller --onefile --windowed --name AndroidDoctor --collect-data android_doctor packaging/window.py
 ```
 
 Queda en `dist/AndroidDoctor.exe`. Como no está firmado, Windows puede mostrar un aviso la primera vez.

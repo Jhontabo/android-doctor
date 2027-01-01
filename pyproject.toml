@@ -23,10 +23,10 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-ventana = ["customtkinter>=5.2.2"]
+ventana = ["PySide6-Essentials>=6.8"]
 # Servidor para agentes de IA (Claude Code, Codex): android-doctor mcp
 mcp = ["mcp>=2.3,<3"]
-dev = ["pytest>=8", "ruff>=0.8", "customtkinter>=5.2.2", "mcp>=2.3,<3"]
+dev = ["pytest>=8", "ruff>=0.8", "PySide6-Essentials>=6.8", "mcp>=2.3,<3"]
 
 [project.scripts]
 android-doctor = "android_doctor.cli:main"

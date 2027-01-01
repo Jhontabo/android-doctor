@@ -191,7 +191,8 @@ def cmd_window(_: argparse.Namespace) -> int:
     try:
         from .gui import main as open_window
     except ImportError as exc:
-        raise AdbError(t("The window needs {name}. Install it with: pip install customtkinter", name=exc.name)) from exc
+        needs = t("The window needs {name}. Install it with: pip install PySide6-Essentials", name=exc.name)
+        raise AdbError(needs) from exc
 
     return open_window()
 

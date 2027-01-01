@@ -4,7 +4,7 @@
 
 Diagnose a slow Android phone, choose what to turn off, apply it, and **undo it** if you change your mind. No root required.
 
-![Suggested changes in dark mode](docs/screenshots/en/dark.png)
+![Home screen with the phone summary in dark mode](docs/screenshots/en/dark.png)
 
 > **Experimental (0.1).** Check [which phones it has been tested on](#tested-phones) and back up your photos before using it.
 
@@ -40,13 +40,17 @@ Available in **English and Spanish**. [Add your language](docs/translating.md) w
 
 Taken with a simulated phone.
 
-| Light mode | Confirmation |
+| Suggested changes | Confirmation |
 |---|---|
-| ![Suggested changes in light mode](docs/screenshots/en/light.png) | ![Confirmation before applying](docs/screenshots/en/confirm.png) |
+| ![List of suggested changes](docs/screenshots/en/optimize.png) | ![Confirmation before applying](docs/screenshots/en/confirm.png) |
 
 | Step-by-step progress | Final screen |
 |---|---|
 | ![Progress with percentage](docs/screenshots/en/progress.png) | ![Completion message](docs/screenshots/en/done.png) |
+
+| Live monitor | Light mode |
+|---|---|
+| ![Live monitor with charts](docs/screenshots/en/monitor.png) | ![Home screen in light mode](docs/screenshots/en/light.png) |
 
 ## Installation
 
@@ -74,7 +78,7 @@ People who use the `.exe` do not need Python, but they do need `adb`.
 
 ```sh
 pip install ".[ventana]" pyinstaller
-pyinstaller --onefile --windowed --name AndroidDoctor --collect-data android_doctor --collect-data customtkinter packaging/window.py
+pyinstaller --onefile --windowed --name AndroidDoctor --collect-data android_doctor packaging/window.py
 ```
 
 The result is `dist/AndroidDoctor.exe`. It is not signed, so Windows may show a warning the first time.

@@ -2,7 +2,7 @@
 
 [Español](es/arquitectura.md)
 
-The engine and the command line are plain Python with no dependencies. The window uses [CustomTkinter](https://customtkinter.tomschimansky.com/), and the server for AI agents uses the official [MCP SDK](https://github.com/modelcontextprotocol/python-sdk). Both are optional. Each module has one job:
+The engine and the command line are plain Python with no dependencies. The window uses [Qt for Python (PySide6)](https://doc.qt.io/qtforpython-6/), and the server for AI agents uses the official [MCP SDK](https://github.com/modelcontextprotocol/python-sdk). Both are optional. Each module has one job:
 
 | Module | Job |
 |---|---|
@@ -18,6 +18,7 @@ The engine and the command line are plain Python with no dependencies. The windo
 | `monitor.py` | Live values, one cheap adb command per reading. Read-only |
 | `i18n.py`, `settings.py` | Languages and preferences |
 | `gui.py` | Window. Talks to the phone in another thread |
+| `gui_style.py` | The window's look: colors, style sheet, and icons |
 | `ui.py`, `cli.py` | Terminal and commands |
 | `agent.py` | The same steps for AI agents, with no keyboard questions. Changes need a confirmation code |
 | `mcp_server.py` | Publishes `agent.py` as an MCP server. See [AI agents](agents.md) |
@@ -28,7 +29,7 @@ The engine and the command line are plain Python with no dependencies. The windo
 - **Only the main user is touched (`--user 0`).** Work profiles and dual apps are left alone.
 - **Missing data is `None`**, never a guess. Formats change between brands.
 - **Launch times use the median** of several cold starts, without the first one. Differences under 15% count as noise.
-- **The window never freezes.** The phone is read in another thread that only communicates through a queue. Automatic garbage collection is paused meanwhile, because freeing widgets from that thread would block it. Long lists are drawn in batches.
+- **The window never freezes.** The phone is read in another thread that only sends functions to the window through a Qt signal. Automatic garbage collection is paused meanwhile, because Qt widgets must not be freed from that thread.
 - **Stored data does not depend on the language.** File names and states inside a session never change, even if some are in Spanish.
 - **Tests use a simulated phone** (`tests/conftest.py`) and block any real program.
 
