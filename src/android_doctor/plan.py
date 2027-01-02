@@ -88,21 +88,23 @@ def as_uninstall(action: Action) -> Action:
 
 def touchable(facts: Facts, package: str) -> bool:
     return (
-        package in facts.enabled
-        and package not in facts.in_use
+        package not in facts.in_use
         and not catalog.is_protected(package)
         and bool(catalog.PACKAGE_NAME.fullmatch(package))
     )
 
 
-def app_actions(facts: Facts, profile: str) -> tuple[list[Action], list[Action]]:
-    """Devuelve (apps de fábrica conocidas, apps instaladas por la persona)."""
+def app_actions(facts: Facts, profile: str, uninstall: bool = False) -> tuple[list[Action], list[Action]]:
+    """Devuelve (apps de fábrica conocidas, apps instaladas por la persona).
+
+    Con `uninstall`, las de la persona se desinstalan en vez de desactivarse, e incluye las ya desactivadas.
+    """
     has_usage = any(u.launches for u in facts.usage.values())
     factory = []
     known = set()
     for entry in catalog.load():
         known.add(entry.id)
-        if not touchable(facts, entry.id):
+        if entry.id not in facts.enabled or not touchable(facts, entry.id):
             continue
         action = disable(entry.id, t(entry.name), t(entry.impact))
         action.note = usage_note(facts, entry.id)
@@ -118,7 +120,8 @@ def app_actions(facts: Facts, profile: str) -> tuple[list[Action], list[Action]]
 
     installed = []
     for package in facts.third_party - known:
-        if not touchable(facts, package):
+        enabled = package in facts.enabled
+        if not (enabled or uninstall) or not touchable(facts, package):
             continue
         action = disable(
             package, catalog.display_name(package), t("The app disappears from the menu but keeps its data.")
@@ -126,7 +129,9 @@ def app_actions(facts: Facts, profile: str) -> tuple[list[Action], list[Action]]
         action.note = usage_note(facts, package)
         if catalog.handles_money(package):
             action.note += "; " + t("HANDLES MONEY")
-        installed.append(action)
+        if not enabled:
+            action.note += "; " + t("already disabled")
+        installed.append(as_uninstall(action) if uninstall else action)
     installed.sort(key=lambda a: (-(days_since(facts, a.package or "") or 10**6), a.title))
     return factory, installed
 

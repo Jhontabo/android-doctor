@@ -95,6 +95,15 @@ def test_desinstalar_avisa_que_se_pierden_los_datos(connected):
     assert result["applied"] and "com.example.game" not in connected.enabled
 
 
+def test_desinstala_una_app_que_ya_estaba_desactivada(connected):
+    connected.shell("pm disable-user --user 0 com.example.game")
+    ids = ["uninstall:com.example.game"]
+    plan = agent.apply_changes(ids, uninstall_installed_apps=True)
+    result = agent.apply_changes(ids, uninstall_installed_apps=True, confirmation=plan["confirmation"])
+    assert result["applied"] and result["failed"] == 0
+    assert "com.example.game" not in connected.disabled | connected.third
+
+
 def test_un_corte_deja_la_sesion_para_deshacer(connected):
     code = agent.apply_changes()["confirmation"]
     connected.lose_after = 1

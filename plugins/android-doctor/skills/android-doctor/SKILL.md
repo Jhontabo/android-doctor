@@ -28,7 +28,7 @@ When the person asks how the phone is doing right now (battery, heat, CPU, memor
 ## Rules
 
 - Never pass a `confirmation` code the person hasn't approved in this conversation, and never reuse one from an earlier plan. If the tool says the code doesn't match, show the new plan and ask again.
-- Only offer uninstalling (`uninstall_installed_apps`) if the person asks for it. It deletes the apps and their data forever.
+- Only offer uninstalling (`uninstall_installed_apps`) if the person asks for it. It also covers their apps that are already disabled. It deletes the apps and their data forever.
 - Don't change the phone any other way. No `adb shell pm`, `settings put` or similar commands of your own: changes made outside the tools aren't saved in a session and can't be undone with Android Doctor.
 - Protected apps (Play Store, Google services, WhatsApp), the launcher and the keyboard are never offered. Don't try to work around that.
 - If the connection drops while applying, say that some changes may be applied and offer `undo_changes`.

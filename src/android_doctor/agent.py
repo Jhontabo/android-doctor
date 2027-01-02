@@ -30,7 +30,7 @@ from .advice import disclaimer, recommend
 from .diagnosis import diagnose, gigabytes
 from .facts import Facts, collect
 from .monitor import Monitor, as_dict
-from .plan import PROFILES, Action, app_actions, as_uninstall, tuning_actions
+from .plan import PROFILES, Action, app_actions, tuning_actions
 from .session import DONE, RUNNING, Session
 from .settings import home
 
@@ -104,9 +104,7 @@ def _check_profile(profile: str) -> None:
 def _proposals(adb: Adb, profile: str, uninstall: bool) -> tuple[Facts, list[Action]]:
     _check_profile(profile)
     facts = collect(adb, processes=False)
-    factory, installed = app_actions(facts, profile)
-    if uninstall:
-        installed = [as_uninstall(a) for a in installed]
+    factory, installed = app_actions(facts, profile, uninstall)
     return facts, factory + installed + tuning_actions(adb, facts, profile)
 
 
@@ -201,7 +199,8 @@ def apply_changes(
         if unknown:
             raise AgentError(
                 f"These changes are not available on this phone now: {', '.join(unknown)}. "
-                "Protected apps, apps in use and apps already disabled are never offered. "
+                "Protected apps and apps in use are never offered. Apps already disabled are only offered for "
+                "uninstalling, if the person installed them and uninstall_installed_apps is on. "
                 "Call propose_changes to see what is available."
             )
         chosen = [by_id[i] for i in dict.fromkeys(change_ids)]

@@ -6,6 +6,7 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Uninstalling (`--uninstall`, or `uninstall_installed_apps` for AI agents) now also offers the apps you installed that are already disabled. Before, they had to be enabled again first.
 - The selected tab no longer cuts off its text.
 - Simpler window: the Optimize screen no longer asks for a profile or offers to measure. It always uses the balanced profile. Both options are still in the terminal (`--profile` and `--measure`).
 - Examining the phone now takes 3 calls to adb instead of 17, and the app usage history is filtered on the phone, so only the lines that matter travel over USB. The results are the same.

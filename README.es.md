@@ -125,7 +125,7 @@ Opciones de `optimizar`:
 | `--perfil` | `equilibrado`, `ligero` o `mayor` |
 | `--medir` | Compara el rendimiento antes y después |
 | `--solo-guion` | Crea los guiones sin ejecutarlos |
-| `--desinstalar` | Desinstala tus apps en vez de desactivarlas. **Borra sus datos** |
+| `--desinstalar` | Desinstala tus apps en vez de desactivarlas, incluidas las ya desactivadas. **Borra sus datos** |
 
 Con varios teléfonos conectados, añade `--serial`. Si el comando no aparece, usa `python -m android_doctor`.
 
